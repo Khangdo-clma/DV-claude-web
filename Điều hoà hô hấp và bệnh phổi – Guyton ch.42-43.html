@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Điều hoà hô hấp và bệnh phổi – Guyton ch.42-43</title>
+<style>
+:root{--bg:#fafaf7;--fg:#1d1d1b;--mut:#6b6b66;--card:#fff;--bd:#dcdcd4;--red:#c0392b;--blue:#2471a3;--grn:#1e8449;--amb:#b9770e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17171a;--fg:#ececea;--mut:#9a9a94;--card:#222226;--bd:#3a3a40;--red:#ec7063;--blue:#5dade2;--grn:#58d68d;--amb:#f5b041;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17171a;--fg:#ececea;--mut:#9a9a94;--card:#222226;--bd:#3a3a40;--red:#ec7063;--blue:#5dade2;--grn:#58d68d;--amb:#f5b041;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:12px;max-width:1000px;margin:auto}
+h1{font-size:19px;margin:6px 0}h2{font-size:16px;margin:14px 0 6px}
+.tabs{display:flex;gap:6px;margin:8px 0}
+button{font:inherit;background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:8px;padding:6px 10px;cursor:pointer}
+button.on{background:var(--fg);color:var(--bg)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px;margin:8px 0}
+.row{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:760px){.row{grid-template-columns:300px 1fr}}
+label{display:block;font-size:13px;margin-top:8px}label b{float:right;font-weight:600}
+input[type=range]{width:100%}
+canvas{width:100%;height:auto;display:block}
+.bar{height:10px;background:var(--bd);border-radius:5px;overflow:hidden;margin:2px 0 7px}.bar i{display:block;height:100%;background:var(--blue);width:0}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px}
+.kv div{background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:6px;font-size:12px;color:var(--mut)}.kv b{display:block;font-size:17px;color:var(--fg)}
+.note{font-size:13px;color:var(--mut);margin:3px 0}.warn{color:var(--amb)}
+.sc{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}td,th{border:1px solid var(--bd);padding:4px 6px;text-align:left;vertical-align:top}
+.hid{display:none}
+</style></head><body>
+<h1>Hô hấp: điều hoà thần kinh – hoá học (Guyton ch.42) và bệnh lý (ch.43)</h1>
+<div class="tabs"><button id="t1" class="on" onclick="tab(1)">Ch.42 · Mô phỏng điều hoà</button><button id="t2" onclick="tab(2)">Ch.43 · Đồ thị &amp; bệnh</button></div>
+
+<div id="p1">
+<div class="row">
+<div class="card">
+<div style="display:flex;flex-wrap:wrap;gap:4px" id="presets"></div>
+<label>PCO₂ phế nang/động mạch (mmHg)<b id="vP"></b><input type="range" id="P" min="20" max="140" value="40"></label>
+<label>PO₂ động mạch (mmHg)<b id="vO"></b><input type="range" id="O" min="20" max="150" value="100"></label>
+<label>pH (do chuyển hoá)<b id="vH"></b><input type="range" id="H" min="6.9" max="7.6" step="0.01" value="7.4"></label>
+<label>Chuyển hoá khi vận động (× nghỉ)<b id="vE"></b><input type="range" id="E" min="1" max="20" step="0.5" value="1"></label>
+<label>Trung tâm điều chỉnh nhịp (pneumotaxic)<b id="vN"></b><input type="range" id="N" min="0" max="100" value="67"></label>
+<label>Số ngày sống ở nồng độ O₂ thấp<b id="vD"></b><input type="range" id="D" min="0" max="3" step="0.1" value="0"></label>
+<label>Ức chế trung tâm (opioid/barbiturat)<b id="vS"></b><input type="range" id="S" min="0" max="100" value="0"></label>
+<label><input type="checkbox" id="HB" checked> Phản xạ Hering-Breuer</label>
+</div>
+<div>
+<div class="card"><canvas id="cv" width="640" height="250"></canvas>
+<div class="note"><span style="color:var(--red)">■</span> tín hiệu hít vào dạng dốc (ramp) từ nhóm lưng &nbsp; <span style="color:var(--blue)">■</span> thể tích phổi</div></div>
+<div class="kv" id="kv"></div>
+<div class="card" id="bars"></div>
+<div class="card" id="msg"></div>
+</div></div>
+<div class="note">Mô hình đơn giản hoá, dựng từ Hình 42-3, 42-5, 42-7, 42-8, 42-11: thông khí (bình thường = 1) = hệ số thiếu O₂ × độ nhạy trung tâm × (0,2 × (PCO₂ − 35) + 7,5 × (7,4 − pH)) + phần kích thích thần kinh khi vận động. Chỉ minh hoạ xu hướng, không phải số đo thật. Mô phỏng đặt trực tiếp PCO₂, PO₂ (vòng phản hồi kín không được mô hình hoá).</div>
+</div>
+
+<div id="p2" class="hid">
+<div class="card"><h2>Đường cong lưu lượng thở ra tối đa – thể tích phổi (Hình 43-1, 43-2)</h2>
+<div id="fvsel"></div><canvas id="fv" width="640" height="300"></canvas>
+<div class="note" id="fvn"></div></div>
+<div class="card"><h2>Hô hấp ký: FVC và FEV₁ (Hình 43-3)</h2>
+<label>FEV₁/FVC (%)<b id="vR"></b><input type="range" id="R" min="15" max="90" value="80"></label>
+<canvas id="sp" width="640" height="240"></canvas><div class="note" id="spn"></div></div>
+<div class="card"><h2>Bệnh phổi: so sánh cơ chế và chỉ số</h2><div id="dsel"></div><div id="dtab" class="sc"></div></div>
+<div class="card"><h2>Bão hoà O₂ máu động mạch: viêm phổi vs xẹp phổi (Hình 43-6, 43-7)</h2>
+<div><button onclick="setSat(50)">Viêm phổi (½ máu qua vùng phổi hỏng)</button> <button onclick="setSat(17)">Xẹp phổi (⅙ nhờ co mạch do thiếu O₂)</button></div>
+<label>Tỷ lệ máu qua phổi không thông khí<b id="vF"></b><input type="range" id="F" min="0" max="100" value="50"></label>
+<div class="kv" id="satkv"></div><div class="note">Máu qua phổi thông khí bão hoà 97%, qua phổi không thông khí khoảng 60%; bão hoà trung bình = (1 − f) × 97 + f × 60. Ở xẹp phổi, co mạch do thiếu O₂ và gập mạch làm giảm dòng máu qua phổi xẹp nên ít hạ bão hoà hơn.</div></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+function tab(n){$("p1").classList.toggle("hid",n!=1);$("p2").classList.toggle("hid",n!=2);$("t1").classList.toggle("on",n==1);$("t2").classList.toggle("on",n==2);if(n==2){drawFV();drawSP();drawDis()}}
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+/* ---------- CH 42 ---------- */
+const ids=["P","O","H","E","N","D","S"];
+const presets={"Nghỉ":[40,100,7.4,1,67,0,0],"CO₂ tăng":[60,100,7.4,1,67,0,0],"Thiếu O₂ cấp":[40,60,7.4,1,67,0,0],"Leo núi 3 ngày":[30,50,7.4,1,67,3,0],"Vận động nặng":[40,100,7.4,15,67,0,0],"Ngộ độc opioid":[75,70,7.3,1,67,0,80],"Pneumotaxic yếu":[40,100,7.4,1,5,0,0],"CO₂ quá cao":[130,100,7.2,1,67,0,0]};
+Object.keys(presets).forEach(k=>{const b=document.createElement("button");b.textContent=k;b.onclick=()=>{presets[k].forEach((v,i)=>$(ids[i]).value=v);upd()};$("presets").appendChild(b)});
+ids.concat("HB").forEach(i=>$(i).oninput=upd);
+let M={};
+function calc(){
+ const P=+$("P").value,O=+$("O").value,pH=+$("H").value,ex=+$("E").value,pn=+$("N").value,d=+$("D").value,op=+$("S").value/100,hb=$("HB").checked;
+ const acc=Math.min(d/3,1)*0.8,s=(1-acc)*(1-op);
+ const Vco2=Math.min(11,Math.max(0,0.2*(P-35)+7.5*(7.4-pH)));
+ const m=O<100?1+Math.pow((100-O)/40,1.5):1;
+ const Hy=3*(m-1)*(1-op);
+ let V=m*s*Vco2+acc*Hy+(ex-1)*0.95*(1-op*0.5);
+ if(P>110)V*=Math.max(0,(150-P)/40);
+ V=Math.max(0,V);
+ const VA=4.2*V,Tip=0.5+(1-pn/100)*4.5;
+ let Ti=Tip/Math.sqrt(Math.max(V,0.3)),rate=Math.min(60,24/Ti),TV=V>0.03?VA/rate+0.15:0,hbOn=false;
+ if(hb&&TV>1.5){TV=1.5;rate=Math.min(60,VA/1.35);hbOn=true}
+ Ti=V>0.03?(60/rate)/2.5:1;
+ const imp=Math.round(600*Math.exp(-O/40));
+ M={P,O,pH,ex,pn,d,op,s,acc,Vco2,m,V,VA,rate,TV,Ti,hbOn,imp,hb};
+}
+function upd(){
+ calc();const g=(i,t)=>$(i).textContent=t;
+ g("vP",M.P);g("vO",M.O);g("vH",M.pH.toFixed(2));g("vE","×"+M.ex);g("vN",M.pn+"%");g("vD",M.d.toFixed(1)+" ngày");g("vS",Math.round(M.op*100)+"%");
+ const k=(a,b)=>`<div>${a}<b>${b}</b></div>`;
+ $("kv").innerHTML=k("Thông khí phế nang (bình thường = 1)",M.V.toFixed(1))+k("Thông khí phế nang (L/phút)",M.VA.toFixed(1))+k("Tần số (lần/phút)",M.V>0.03?Math.round(M.rate):0)+k("Thể tích khí lưu thông (L)",M.TV.toFixed(2))+k("Xung từ thể cảnh (xung/giây)",M.imp);
+ const bar=(n,v,c)=>`<div style="font-size:13px">${n}</div><div class="bar"><i style="width:${Math.round(Math.max(0,Math.min(1,v))*100)}%;${c?"background:"+c:""}"></i></div>`;
+ const Vc=M.m*M.s*M.Vco2;
+ $("bars").innerHTML=bar("Vùng cảm thụ hoá học ở mặt bụng hành não (H⁺ từ CO₂)",M.s*M.Vco2/11,"var(--red)")+bar("Thụ thể hoá học ngoại vi (thể cảnh, thể chủ) – chủ yếu đáp ứng thiếu O₂",M.imp/300,"var(--amb)")+bar("Nhóm hô hấp lưng (hít vào, tạo nhịp cơ bản)",0.3+0.07*M.V)+bar("Nhóm hô hấp bụng (chỉ hoạt động khi nhu cầu thông khí lớn)",M.V<2.5?0.03:(M.V-2)/8)+bar("Trung tâm điều chỉnh nhịp (cắt dốc hít vào sớm hay muộn)",M.pn/100,"var(--grn)");
+ const n=[];
+ if(M.V<0.03)n.push("<b class='warn'>Ngừng thở:</b> không còn đủ kích thích hô hấp (PCO₂ thấp, bị ức chế hoặc CO₂ quá cao).");
+ if(M.P>110)n.push("<b class='warn'>PCO₂ rất cao (>~110):</b> CO₂ quay sang ức chế hô hấp, tạo vòng xoắn bệnh lý dẫn đến tử vong hô hấp.");
+ else if(M.P>=60)n.push("PCO₂ ≥ 60–75: người bình thường đã thở nhanh sâu tối đa và khó thở nặng; 80–100 gây lơ mơ.");
+ if(M.O<100&&M.O>=60&&M.d<0.1)n.push("Thiếu O₂ vừa: thông khí tăng khoảng 2 lần khi PO₂ động mạch xuống 60 mmHg (Hình 42-7).");
+ if(M.O<60&&M.d<0.1)n.push("Thiếu O₂ nặng: thể cảnh bị kích thích mạnh, thông khí có thể tăng gấp 5–6 lần. Nhưng thở nhiều sẽ thải CO₂ và kìm hãm lại, nên cấp tính chỉ tăng ~70%.");
+ if(M.d>0.1&&M.O<100)n.push(`Thích nghi (acclimatization): sau 2–3 ngày trung tâm mất ~80% độ nhạy với CO₂ và H⁺ (hiện mất ${Math.round(M.acc*100)}%), nên thiếu O₂ có thể kéo thông khí tăng 400–500%.`);
+ if(M.ex>1.5)n.push("Vận động: PCO₂, pH, PO₂ gần như không đổi nhưng thông khí tăng gần bằng mức chuyển hoá. Phần lớn do tín hiệu thần kinh từ vỏ não/vận động truyền vào trung tâm hô hấp (một phần học được), chất hoá học chỉ tinh chỉnh.");
+ if(M.op>0.05)n.push("Thuốc ức chế (opioid, barbiturat) làm giảm đáp ứng với CO₂ và H⁺: nguyên nhân hàng đầu gây suy và ngừng hô hấp.");
+ if(M.hbOn)n.push("Phản xạ Hering-Breuer hoạt động: thụ thể căng ở phế quản (qua dây X) cắt dốc hít vào khi thể tích >~1,5 L, làm tần số tăng.");
+ else if(M.TV>1.5)n.push("Thể tích khí lưu thông >1,5 L (hơn 3× bình thường): phản xạ Hering-Breuer đang tắt nên phổi căng quá mức.");
+ if(M.pn<20)n.push("Pneumotaxic yếu: hít vào kéo dài (có thể ≥5 giây), thở sâu và chậm (3–5 lần/phút).");
+ if(M.pn>85)n.push("Pneumotaxic mạnh: hít vào ngắn (~0,5 giây), thở nông và nhanh (30–40 lần/phút).");
+ if(M.pH<7.3&&M.P<=45)n.push("Toan chuyển hoá: H⁺ máu kích thích hô hấp yếu hơn CO₂ vì H⁺ qua hàng rào máu–não kém.");
+ if(!n.length)n.push("Trạng thái nghỉ bình thường: thở êm, hít vào do nhóm lưng, thở ra thụ động nhờ đàn hồi phổi và lồng ngực.");
+ $("msg").innerHTML=n.map(x=>`<div class="note">${x}</div>`).join("");
+}
+const cv=$("cv"),cx=cv.getContext("2d");const NS=640;let sig=new Array(NS).fill(0),vol=new Array(NS).fill(0);
+let ph=0,inh=true,v=0,last=performance.now();
+function frame(now){
+ const dt=Math.min(0.05,(now-last)/1000);last=now;
+ const Ti=M.Ti||1,Te=M.V>0.03?1.5*Ti:1e9;
+ let s=0;
+ if(M.V<=0.03){v+=(0-v)*dt*2;s=0}
+ else{ph+=dt;
+  if(inh){const amp=Math.min(1,0.25+0.75*M.V/6);s=amp*(ph/Ti);v=Math.min(1,M.TV/2)*(ph/Ti)*Math.min(1,1);if(ph>=Ti){inh=false;ph=0;vcur=v}}
+  else{s=0;const k=Math.exp(-3*ph/Te);v=(window.vcur||v)*k;if(ph>=Te){inh=true;ph=0}}}
+ for(let i=0;i<Math.max(1,Math.round(dt*60));i++){sig.push(s);vol.push(v);sig.shift();vol.shift()}
+ draw();requestAnimationFrame(frame)}
+function draw(){
+ const W=cv.width,Hh=cv.height;cx.clearRect(0,0,W,Hh);cx.strokeStyle=css("--bd");cx.fillStyle=css("--mut");cx.font="12px system-ui";
+ cx.strokeRect(0.5,0.5,W-1,Hh-1);cx.fillText("Tín hiệu hít vào (ramp)",8,16);cx.fillText("Thể tích phổi",8,Hh/2+16);
+ cx.beginPath();cx.moveTo(0,Hh/2);cx.lineTo(W,Hh/2);cx.stroke();
+ function line(a,y0,h,c){cx.beginPath();cx.strokeStyle=c;cx.lineWidth=2;a.forEach((q,i)=>{const y=y0+h-q*h*0.85;i?cx.lineTo(i,y):cx.moveTo(i,y)});cx.stroke()}
+ line(sig,0,Hh/2-10,css("--red"));line(vol,Hh/2,Hh/2-10,css("--blue"));cx.lineWidth=1}
+/* ---------- CH 43 ---------- */
+const FV={normal:{n:"Bình thường",c:"--grn",TLC:6.5,RV:1.2,pk:420,pv:5.7,e:1},obs:{n:"Tắc nghẽn đường thở",c:"--red",TLC:7,RV:2.5,pk:180,pv:6.5,e:1.6},con:{n:"Phổi co hẹp (hạn chế)",c:"--blue",TLC:3.6,RV:0.4,pk:170,pv:3.2,e:1}};
+let fvSel="all";
+function mkSel(div,items,cur,fn){$(div).innerHTML="";items.forEach(([k,t])=>{const b=document.createElement("button");b.textContent=t;b.className=k==cur?"on":"";b.onclick=()=>{fn(k)};$(div).appendChild(b);$(div).appendChild(document.createTextNode(" "))})}
+function drawFV(){
+ mkSel("fvsel",[["all","Cả ba"],["normal","Bình thường"],["obs","Tắc nghẽn"],["con","Hạn chế"]],fvSel,k=>{fvSel=k;drawFV()});
+ const c=$("fv"),x=c.getContext("2d"),W=c.width,H=c.height,L=50,B=H-34;x.clearRect(0,0,W,H);x.strokeStyle=css("--bd");x.fillStyle=css("--mut");x.font="12px system-ui";
+ const X=v=>L+(7.5-v)/7.5*(W-L-10),Y=f=>B-f/500*(B-10);
+ x.beginPath();x.moveTo(L,10);x.lineTo(L,B);x.lineTo(W-10,B);x.stroke();
+ for(let v=0;v<=7;v++){x.fillText(v,X(v)-3,B+14)}for(let f=0;f<=500;f+=100)x.fillText(f,12,Y(f)+4);
+ x.fillText("Thể tích phổi (L): TLC bên trái → RV bên phải",L+60,H-6);x.fillText("L/phút",4,10);
+ Object.keys(FV).forEach(k=>{if(fvSel!="all"&&fvSel!=k)return;const q=FV[k];x.beginPath();x.strokeStyle=css(q.c);x.lineWidth=2.5;
+  for(let i=0;i<=100;i++){const v=q.TLC-(q.TLC-q.RV)*i/100;let f;
+   if(v>q.pv)f=q.pk*Math.pow((q.TLC-v)/(q.TLC-q.pv),0.5);else f=q.pk*Math.pow(Math.max(0,(v-q.RV)/(q.pv-q.RV)),q.e);
+   i?x.lineTo(X(v),Y(f)):x.moveTo(X(v),Y(f))}x.stroke();x.fillStyle=css(q.c);x.fillText(q.n,X((q.TLC+q.RV)/2+(k=="normal"?0.8:0)),Y(q.pk*0.6)-(k=="normal"?-20:6));});
+ x.lineWidth=1;
+ const t={all:"Bình thường: lưu lượng đỉnh >400 L/phút, giảm dần khi phổi xẹp bớt vì phế quản mất lực kéo mở của mô đàn hồi. Tắc nghẽn: TLC và RV tăng (khí bị giữ lại do đường thở bị ép xẹp khi thở ra), lưu lượng tối đa rất thấp. Hạn chế: TLC và RV giảm, đường cong thu nhỏ theo thể tích.",normal:"Vượt một mức gắng sức thở ra thì tăng thêm lực chỉ làm phế quản xẹp thêm tương ứng, nên lưu lượng không tăng nữa (lưu lượng thở ra tối đa).",obs:"Tắc nghẽn (hen, một số giai đoạn khí phế thũng): hít vào dễ (áp suất màng phổi âm kéo mở đường thở) nhưng thở ra khó (áp suất dương ép xẹp đường thở), khí bị bẫy lại nên TLC và RV tăng dần.",con:"Phổi co hẹp (xơ phổi như lao, bụi phổi silic; hoặc lồng ngực hạn chế như gù, vẹo cột sống, xơ màng phổi): TLC và RV giảm, phổi không giãn tới thể tích bình thường nên lưu lượng đỉnh thấp."};
+ $("fvn").textContent=t[fvSel]}
+$("R").oninput=drawSP;
+function drawSP(){
+ const r=+$("R").value/100,tau=-1/Math.log(1-r),FVC=4,c=$("sp"),x=c.getContext("2d"),W=c.width,H=c.height,L=44,B=H-30;x.clearRect(0,0,W,H);
+ x.strokeStyle=css("--bd");x.fillStyle=css("--mut");x.font="12px system-ui";
+ const X=t=>L+t/7*(W-L-10),Y=v=>B-v/4.5*(B-10);
+ x.beginPath();x.moveTo(L,10);x.lineTo(L,B);x.lineTo(W-10,B);x.stroke();
+ for(let t=0;t<=7;t++)x.fillText(t+" s",X(t)-8,B+14);for(let v=0;v<=4;v++)x.fillText(v,24,Y(v)+4);
+ x.beginPath();x.strokeStyle=css("--red");x.lineWidth=2.5;
+ for(let i=0;i<=140;i++){const t=i/20,vv=FVC*Math.exp(-t/tau);i?x.lineTo(X(t),Y(vv)):x.moveTo(X(t),Y(vv))}x.stroke();x.lineWidth=1;
+ x.setLineDash([4,3]);x.strokeStyle=css("--blue");x.beginPath();x.moveTo(X(1),B);x.lineTo(X(1),Y(FVC*(1-r)));x.stroke();x.setLineDash([]);
+ x.fillStyle=css("--blue");x.fillText("t = 1 s",X(1)+4,B-6);
+ $("vR").textContent=Math.round(r*100)+"%";
+ const q=r>=0.7?"Bình thường (Guyton: 80%).":r>=0.4?"Giảm: gợi ý tắc nghẽn đường thở (Guyton: 47%).":"Tắc nghẽn nặng; hen cấp có thể <20%.";
+ $("spn").textContent=`FEV₁ = ${(FVC*r).toFixed(1)} L trên FVC = ${FVC} L. ${q} Trong bệnh hạn chế, FVC giảm nhưng tỷ lệ FEV₁/FVC thường vẫn bình thường hoặc cao.`}
+const DS={
+"Hen phế quản":["Co thắt cơ trơn tiểu phế quản; IgE gắn tế bào mast → histamin, SRS-A (leukotrien), yếu tố hoá ứng động bạch cầu ái toan, bradykinin → phù thành, nhiều nhầy đặc, co thắt.","Bình thường hoặc giảm nhẹ","FRC, RV tăng (cơn cấp); lâu dài ngực hình thùng","Rất giảm (<20% khi nặng)","Hít vào đủ, thở ra rất khó vì cơ chế xẹp đường thở khi thở ra","Lưu lượng thở ra tối đa giảm mạnh; đường cong tắc nghẽn"],
+"Khí phế thũng":["Hút thuốc → nhiễm trùng mạn, tê liệt lông chuyển (nicotin), nhiều nhầy, ức chế đại thực bào phế nang → tắc tiểu phế quản → bẫy khí, căng quá mức → phá huỷ 50–80% vách phế nang.","Giảm theo mức phá huỷ","TLC, RV tăng","Giảm","VA/Q rất bất thường: vùng VA/Q thấp (như shunt sinh lý) và vùng VA/Q cao (khoảng chết sinh lý); giảm khả năng khuếch tán; mất mao mạch → tăng áp động mạch phổi → suy tim phải","Thiếu O₂ và tăng CO₂ máu tăng dần, khó thở kéo dài nhiều năm"],
+"Viêm phổi":["Phế nang chứa dịch và tế bào máu (thường do phế cầu); màng hô hấp viêm, thấm; lan từng phế nang, có thể đông đặc cả thùy hoặc cả phổi.","Giảm khi đông đặc rộng","Giảm khi nặng","Không điển hình (thường không phải tắc nghẽn)","Giảm diện tích màng hô hấp và giảm tỷ số thông khí–tưới máu → thiếu O₂ và tăng CO₂ máu","Bão hoà O₂ trung bình ~78% khi nửa lượng máu qua vùng không thông khí"],
+"Xẹp phổi":["Tắc đường thở (nút nhầy, khối u) → khí sau chỗ tắc bị máu hấp thu → xẹp; hoặc thiếu surfactant (bệnh màng trong ở trẻ đẻ non) làm sức căng bề mặt tăng nhiều lần.","Giảm","Giảm","Bình thường hoặc tăng","Mạch máu vùng xẹp bị gập và co do thiếu O₂ (Hình 43-7) nên chỉ 1/6 lượng máu qua phổi xẹp","Bão hoà động mạch chỉ giảm nhẹ (~91%). Phổi xơ cứng không xẹp được: phế nang bị lấp đầy dịch phù"],
+"Lao phổi":["Đại thực bào xâm nhập, mô xơ bao quanh tạo u lao; ~3% mất khả năng 'khoá' ổ bệnh, vi khuẩn lan, tạo hang.","Giảm","Giảm","Bình thường hoặc cao (kiểu hạn chế)","Tăng công thở; giảm diện tích và tăng độ dày màng hô hấp; VA/Q bất thường","Giảm khả năng khuếch tán O₂ và CO₂"],
+"Phổi hạn chế (xơ, gù, vẹo...)":["Mô phổi xơ (lao, bụi phổi silic) hoặc lồng ngực hạn chế (gù, vẹo cột sống, xơ màng phổi).","Giảm","TLC và RV giảm","Bình thường hoặc cao","Phổi không giãn tới thể tích bình thường","Đường cong lưu lượng–thể tích thu nhỏ"]};
+let dCur="Hen phế quản";
+function drawDis(){
+ mkSel("dsel",Object.keys(DS).map(k=>[k,k]),dCur,k=>{dCur=k;drawDis()});
+ const d=DS[dCur],h=["Cơ chế","FVC","TLC / RV","FEV₁/FVC","V/Q, khí máu","Ghi nhớ"];
+ $("dtab").innerHTML="<table>"+h.map((a,i)=>`<tr><th>${a}</th><td>${d[i]}</td></tr>`).join("")+"</table>"}
+function setSat(f){$("F").value=f;sat()}$("F").oninput=sat;
+function sat(){const f=+$("F").value/100,m=(1-f)*97+f*60;$("vF").textContent=Math.round(f*100)+"%";
+ $("satkv").innerHTML=`<div>Phổi thông khí<b>97%</b></div><div>Phổi không thông khí<b>60%</b></div><div>Bão hoà trung bình (động mạch chủ)<b>${m.toFixed(0)}%</b></div>`}
+upd();sat();requestAnimationFrame(frame);
+</script></body></html>
