@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mô hình Điều hoà Hô hấp</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      max-width: 720px;
+      margin: 60px auto;
+      padding: 0 20px;
+      line-height: 1.5;
+    }
+    h1 { font-size: 26px; margin-bottom: 8px; }
+    p.sub { color: #94a3b8; margin-top: 0; }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      margin-top: 28px;
+    }
+    a.card {
+      display: block;
+      padding: 22px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      text-decoration: none;
+      color: inherit;
+      transition: 0.2s;
+    }
+    a.card:hover {
+      border-color: #38bdf8;
+      transform: translateY(-2px);
+    }
+    h2 { margin: 0 0 8px; font-size: 18px; color: #38bdf8; }
+    .desc { margin: 0; color: #cbd5e1; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <h1>Mô hình Điều hoà Hô hấp (Guyton &amp; Hall)</h1>
+  <p class="sub">Chọn phiên bản mô phỏng tương tác bạn muốn mở:</p>
+  <div class="cards">
+    <a class="card" href="./claude-model/">
+      <h2>Bản mô phỏng của Claude</h2>
+      <p class="desc">Điều hoà hô hấp và bệnh phổi (Chương 42–43)</p>
+    </a>
+    <a class="card" href="./gemini-model/">
+      <h2>Bản mô phỏng của Gemini</h2>
+      <p class="desc">Mô hình tương tác DRG, VRG &amp; Cầu não theo thời gian thực</p>
+    </a>
+  </div>
+</body>
+</html>
