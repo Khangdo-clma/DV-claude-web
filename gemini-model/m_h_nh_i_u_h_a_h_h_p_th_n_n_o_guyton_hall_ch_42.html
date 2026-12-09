@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mô Hình Điều Hòa Hô Hấp Thân Não — Bổ Sung Vai Trò Apneustic Center (AC)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-main: #060b14;
+      --bg-panel: #0d1526;
+      --bg-card: #132038;
+      --border-subtle: #243656;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --accent-sky: #38bdf8;
+      --accent-rose: #fb7185;
+      --accent-emerald: #22c55e;
+      --accent-amber: #fbbf24;
+      --accent-violet: #a78bfa;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      overflow-x: hidden;
+    }
+
+    .glass-panel {
+      background: linear-gradient(180deg, rgba(16, 27, 48, 0.96) 0%, rgba(11, 19, 34, 0.98) 100%);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .scenario-btn {
+      background-color: #132038;
+      color: #cbd5e1;
+      border: 1px solid #283b5e;
+      border-radius: 9px;
+      padding: 7px 12px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .scenario-btn:hover {
+      border-color: #38bdf8;
+      color: #ffffff;
+      background-color: #192c4d;
+    }
+
+    .scenario-btn.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(251, 113, 133, 0.18));
+      border-color: #38bdf8;
+      color: #ffffff;
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #38bdf8;
+      cursor: pointer;
+      height: 6px;
+      border-radius: 999px;
+    }
+
+    .center-chip {
+      border: 1px solid #283b5e;
+      background-color: #111d33;
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 12px;
+      color: #cbd5e1;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .center-chip:hover,
+    .center-chip.selected {
+      border-color: #fb7185;
+      background-color: rgba(251, 113, 133, 0.14);
+      color: #ffffff;
+    }
+
+    canvas.sim-canvas {
+      width: 100%;
+      display: block;
+      border-radius: 10px;
+      background-color: #050a12;
+      border: 1px solid #1e2f4d;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Thanh tiêu đề & Kịch bản lâm sàng -->
+  <header class="border-b border-[#243656] bg-[#09101d]/95 px-4 sm:px-6 py-3.5 sticky top-0 z-20 backdrop-blur">
+    <div class="max-w-[1600px] mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-400 animate-pulse"></span>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-sky-300">
+            Mô Hình Điều Hòa Hô Hấp Thân Não — Cầu Não, Apneustic Center (AC) &amp; Hành Não
+          </h1>
+          <span class="text-[11px] px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">
+            Guyton &amp; Hall Ch. 42
+          </span>
+        </div>
+        <p class="text-xs text-slate-400 mt-0.5">
+          Giữ nguyên sơ đồ cầu não – hành não, dây IX &amp; X, đường vận động hô hấp; bổ sung cơ chế ức chế AC của Pneumotaxic &amp; tác động kéo dài pha hít vào
+        </p>
+      </div>
+
+      <div class="flex flex-wrap gap-1.5" id="scenarioBar">
+        <button class="scenario-btn active" data-preset="normal">Thở bình thường</button>
+        <button class="scenario-btn" data-preset="exercise">Vận động nặng</button>
+        <button class="scenario-btn" data-preset="ac_high">Tăng hoạt tính AC / Giảm ức chế cầu não</button>
+        <button class="scenario-btn" data-preset="hypercapnia_hypoxia">Tăng CO₂ / Giảm O₂</button>
+        <button class="scenario-btn" data-preset="pneumo_suppressed">Cắt/ức chế Pneumotaxic mạnh</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Lưới chính 3 cột -->
+  <main class="max-w-[1600px] w-full mx-auto p-3 sm:p-5 grid grid-cols-1 xl:grid-cols-12 gap-4 flex-1">
+    <!-- Cột 1: Bảng điều khiển tương tác & Giải thích chi tiết trung tâm -->
+    <section class="xl:col-span-3 glass-panel p-4 flex flex-col gap-3.5">
+      <div class="flex items-center justify-between border-b border-[#243656] pb-2">
+        <h2 class="text-sm font-semibold text-sky-300">Bảng Điều Khiển Thông Số</h2>
+        <button id="btnReset" class="text-[11px] px-2.5 py-1 rounded-md bg-[#182844] hover:bg-[#22385e] text-slate-200 border border-[#2f4770] cursor-pointer">
+          Đặt lại
+        </button>
+      </div>
+
+      <!-- Thanh trượt Pneumotaxic Center -->
+      <div>
+        <div class="flex justify-between text-xs mb-1">
+          <span class="font-medium text-sky-300">Pneumotaxic Center (ức chế AC &amp; ngắt ramp)</span>
+          <strong id="lblPneumo" class="text-sky-200">50%</strong>
+        </div>
+        <input id="slPneumo" type="range" min="0" max="100" value="50" />
+      </div>
+
+      <!-- Thanh trượt Apneustic Center (AC) -->
+      <div>
+        <div class="flex justify-between text-xs mb-1">
+          <span class="font-medium text-rose-300">Apneustic Center — AC (kéo dài hít vào)</span>
+          <strong id="lblAc" class="text-rose-200">25%</strong>
+        </div>
+        <input id="slAc" type="range" min="0" max="100" value="25" />
+      </div>
+
+      <!-- Thanh trượt Mức độ vận động -->
+      <div>
+        <div class="flex justify-between text-xs mb-1">
+          <span class="font-medium text-amber-300">Mức độ vận động (DRG + VRG)</span>
+          <strong id="lblExercise" class="text-amber-200">10%</strong>
+        </div>
+        <input id="slExercise" type="range" min="0" max="100" value="10" />
+      </div>
+
+      <!-- Thanh trượt PaCO2 -->
+      <div>
+        <div class="flex justify-between text-xs mb-1">
+          <span class="font-medium text-emerald-300">PaCO₂ máu động mạch</span>
+          <strong id="lblPaco2" class="text-emerald-200">40 mmHg</strong>
+        </div>
+        <input id="slPaco2" type="range" min="25" max="75" value="40" />
+      </div>
+
+      <!-- Thanh trượt PaO2 -->
+      <div>
+        <div class="flex justify-between text-xs mb-1">
+          <span class="font-medium text-violet-300">PaO₂ máu động mạch</span>
+          <strong id="lblPao2" class="text-violet-200">95 mmHg</strong>
+        </div>
+        <input id="slPao2" type="range" min="40" max="115" value="95" />
+      </div>
+
+      <!-- Các chỉ số hô hấp tính toán tức thời -->
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <div class="bg-[#111d33] border border-[#243656] rounded-lg p-2.5">
+          <span class="text-[11px] text-slate-400 block">Thời gian hít vào (Ti)</span>
+          <strong id="statTi" class="text-sm text-emerald-300">2.00 s</strong>
+        </div>
+        <div class="bg-[#111d33] border border-[#243656] rounded-lg p-2.5">
+          <span class="text-[11px] text-slate-400 block">Thời gian thở ra (Te)</span>
+          <strong id="statTe" class="text-sm text-sky-300">3.00 s</strong>
+        </div>
+        <div class="bg-[#111d33] border border-[#243656] rounded-lg p-2.5">
+          <span class="text-[11px] text-slate-400 block">Tần số thở (f)</span>
+          <strong id="statFreq" class="text-sm text-amber-300">12 lần/phút</strong>
+        </div>
+        <div class="bg-[#111d33] border border-[#243656] rounded-lg p-2.5">
+          <span class="text-[11px] text-slate-400 block">Thể tích lưu thông (VT)</span>
+          <strong id="statVt" class="text-sm text-rose-300">0.50 L</strong>
+        </div>
+      </div>
+
+      <!-- Chọn trung tâm để xem giải thích chi tiết -->
+      <div class="border-t border-[#243656] pt-2.5">
+        <div class="text-[11.5px] text-slate-400 mb-1.5">Nhấp vào trung tâm (hoặc nút bên dưới) để xem cơ chế:</div>
+        <div class="flex flex-wrap gap-1.5 mb-2" id="centerChips">
+          <button class="center-chip selected" data-center="AC">Apneustic Center (AC)</button>
+          <button class="center-chip" data-center="PNEUMO">Pneumotaxic</button>
+          <button class="center-chip" data-center="DRG">DRG</button>
+          <button class="center-chip" data-center="VRG">VRG</button>
+          <button class="center-chip" data-center="CHEMO">Vùng hóa học</button>
+        </div>
+        <div id="centerDetailBox" class="bg-[#101c31] border-l-4 border-rose-400 rounded-r-lg p-3 text-xs text-slate-200 leading-relaxed">
+          <!-- Nội dung cập nhật động qua JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Cột 2: Sơ đồ giải phẫu thân não động (Cầu não, AC, Hành não, dây IX & X, cơ hô hấp) -->
+    <section class="xl:col-span-5 glass-panel p-4 flex flex-col justify-between">
+      <div>
+        <div class="flex items-center justify-between border-b border-[#243656] pb-2 mb-2.5">
+          <h2 class="text-sm font-semibold text-sky-300">Sơ Đồ Giải Phẫu &amp; Mạch Điều Hòa Thân Não</h2>
+          <span id="phaseBadge" class="text-[11px] px-2.5 py-0.5 rounded-full font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+            Hít vào (Inspiratory Ramp)
+          </span>
+        </div>
+        <canvas id="brainCanvas" class="sim-canvas" height="540"></canvas>
+      </div>
+
+      <!-- Chú giải & Tóm tắt vai trò nhân AC -->
+      <div class="mt-3 space-y-2">
+        <div class="flex flex-wrap gap-x-4 gap-y-1 text-[11.5px] text-slate-300">
+          <span><strong class="text-sky-400">●</strong> Pneumotaxic (ức chế AC, kiểm soát điểm tắt ramp)</span>
+          <span><strong class="text-rose-400">●</strong> Apneustic Center / AC (kéo dài pha hít vào)</span>
+          <span><strong class="text-emerald-400">●</strong> DRG (tạo nhịp &amp; xung ramp hít vào)</span>
+          <span><strong class="text-amber-400">●</strong> VRG (thở ra gắng sức / tăng thông khí)</span>
+          <span><strong class="text-violet-400">●</strong> Vùng nhạy cảm hóa học &amp; Dây IX, X</span>
+        </div>
+        <div id="acStatusBanner" class="text-xs bg-rose-500/10 border border-rose-500/30 text-rose-100 rounded-lg px-3 py-2">
+          <strong>Vai trò nhân AC:</strong> Thúc đẩy/kéo dài pha hít vào (<em>apneustic drive</em>); bình thường bị Pneumotaxic Center ức chế bớt và được phản xạ Hering–Breuer (dây X) ngắt đúng lúc.
+        </div>
+      </div>
+    </section>
+
+    <!-- Cột 3: Dao động ký thời gian thực (Ramp DRG, tác động AC, VRG & Thể tích VT) -->
+    <section class="xl:col-span-4 glass-panel p-4 flex flex-col justify-between">
+      <div>
+        <div class="flex items-center justify-between border-b border-[#243656] pb-2 mb-2.5">
+          <h2 class="text-sm font-semibold text-sky-300">Dao Động Ký Xung Ramp, AC &amp; Thể Tích (VT)</h2>
+          <span id="hbWarning" class="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+            Ngưỡng Hering–Breuer: ~1.50 L
+          </span>
+        </div>
+        <canvas id="scopeCanvas" class="sim-canvas" height="540"></canvas>
+      </div>
+
+      <div class="mt-3 space-y-2 text-xs text-slate-300">
+        <div class="flex flex-wrap gap-x-4 gap-y-1 text-[11.5px]">
+          <span><strong class="text-emerald-400">━</strong> Xung Inspiratory Ramp (DRG)</span>
+          <span><strong class="text-rose-400">━</strong> Drive kéo dài hít vào (AC)</span>
+          <span><strong class="text-sky-400">━</strong> Thể tích khí lưu thông VT (L)</span>
+          <span><strong class="text-amber-400">┄</strong> Ngưỡng Hering–Breuer (1.5 L) &amp; Hoạt động VRG</span>
+        </div>
+        <div class="bg-[#111d33] border border-[#243656] rounded-lg px-3 py-2 text-[12px] text-slate-300">
+          Khi <strong>AC tăng cao</strong> hoặc <strong>Pneumotaxic giảm</strong>, điểm ngắt ramp bị trì hoãn: <strong>Ti kéo dài</strong>, <strong>VT tăng</strong> (có thể chạm/vượt ngưỡng Hering–Breuer ~1,5 L hoặc gây kiểu thở ngừng hít kéo dài / <em>apneusis</em> nếu mất cả ức chế cầu não và phản xạ phế vị).
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /**
+     * Trạng thái điều khiển & cơ sở kiến thức giải thích cho từng trung tâm hô hấp
+     * theo Guyton & Hall (Chương 42) và cơ chế điều hòa tại Cầu não - Hành não.
+     */
+    const CENTER_INFO = {
+      AC: {
+        title: "Apneustic Center (AC — Trung tâm ngừng hít / kéo dài hít vào ở cầu não dưới)",
+        color: "#fb7185",
+        body: "Gửi tín hiệu kích thích/duy trì xuống vùng hít vào (DRG), làm kéo dài pha hít vào (apneustic drive). Bình thường, AC chịu sự ức chế từ Pneumotaxic Center (cầu não trên) và phản xạ căng phổi Hering–Breuer qua dây thần kinh lang thang (X). Khi hoạt tính AC tăng hoặc ức chế cầu não giảm, thời gian hít vào (Ti) kéo dài, thể tích lưu thông (VT) tăng và tần số thở giảm."
+      },
+      PNEUMO: {
+        title: "Pneumotaxic Center (Trung tâm điều chỉnh nhịp thở — nhân cạnh cánh tay, cầu não trên)",
+        color: "#38bdf8",
+        body: "Gửi tín hiệu ức chế/điều biến tới vùng hít vào và ức chế Apneustic Center (AC), kiểm soát điểm 'tắt' (switch-off) của xung dốc hít vào (inspiratory ramp). Tín hiệu mạnh rút ngắn pha hít vào và tăng nhịp thở; tín hiệu yếu hoặc bị ức chế làm pha hít vào kéo dài hơn."
+      },
+      DRG: {
+        title: "Nhóm Hô Hấp Lưng (DRG — Dorsal Respiratory Group, chủ yếu nhân bó đơn độc NTS)",
+        color: "#22c55e",
+        body: "Tạo nhịp thở cơ bản và phát xung hít vào tăng dần theo dạng dốc (inspiratory ramp ~2 giây) tới cơ hoành và cơ gian sườn ngoài, sau đó ngắt đột ngột để thở ra thụ động. Nhận tín hiệu hướng tâm qua dây thiệt hầu (IX) và dây lang thang (X)."
+      },
+      VRG: {
+        title: "Nhóm Hô Hấp Bụng (VRG — Ventral Respiratory Group, nhân hoài nghi & sau hoài nghi)",
+        color: "#fbbf24",
+        body: "Hầu như không hoạt động khi thở êm dịu bình thường. Khi tăng thông khí mạnh (như vận động gắng sức), tín hiệu từ mạng tạo nhịp tràn sang VRG để hỗ trợ hít vào sâu và đặc biệt kích thích cơ thành bụng co mạnh khi thở ra gắng sức."
+      },
+      CHEMO: {
+        title: "Vùng Nhạy Cảm Hóa Học Hành Não & Hóa Thụ Thể Ngoại Biên (Dây IX & X)",
+        color: "#a78bfa",
+        body: "Vùng nhạy cảm hóa học ở hành não đáp ứng mạnh với sự tăng nồng độ ion H⁺ (qua biến đổi PaCO₂ dịch não tủy), phối hợp cùng hóa thụ thể thể cảnh (dây IX) và thể chủ (dây X) khi PaO₂ giảm hoặc PaCO₂/H⁺ tăng để tăng cường độ xung hô hấp."
+      }
+    };
+
+    const PRESETS = {
+      normal: { pneumo: 50, ac: 25, exercise: 10, paco2: 40, pao2: 95 },
+      exercise: { pneumo: 78, ac: 25, exercise: 85, paco2: 44, pao2: 92 },
+      ac_high: { pneumo: 12, ac: 92, exercise: 15, paco2: 42, pao2: 90 },
+      hypercapnia_hypoxia: { pneumo: 65, ac: 35, exercise: 35, paco2: 60, pao2: 55 },
+      pneumo_suppressed: { pneumo: 5, ac: 75, exercise: 20, paco2: 43, pao2: 92 }
+    };
+
+    // Tham chiếu DOM
+    const slPneumo = document.getElementById("slPneumo");
+    const slAc = document.getElementById("slAc");
+    const slExercise = document.getElementById("slExercise");
+    const slPaco2 = document.getElementById("slPaco2");
+    const slPao2 = document.getElementById("slPao2");
+
+    const lblPneumo = document.getElementById("lblPneumo");
+    const lblAc = document.getElementById("lblAc");
+    const lblExercise = document.getElementById("lblExercise");
+    const lblPaco2 = document.getElementById("lblPaco2");
+    const lblPao2 = document.getElementById("lblPao2");
+
+    const statTi = document.getElementById("statTi");
+    const statTe = document.getElementById("statTe");
+    const statFreq = document.getElementById("statFreq");
+    const statVt = document.getElementById("statVt");
+
+    const centerDetailBox = document.getElementById("centerDetailBox");
+    const phaseBadge = document.getElementById("phaseBadge");
+    const acStatusBanner = document.getElementById("acStatusBanner");
+    const hbWarning = document.getElementById("hbWarning");
+
+    let selectedCenter = "AC";
+
+    function renderCenterDetail() {
+      const info = CENTER_INFO[selectedCenter];
+      centerDetailBox.style.borderLeftColor = info.color;
+      centerDetailBox.innerHTML = `<div class="font-semibold mb-1" style="color:${info.color}">${info.title}</div><div>${info.body}</div>`;
+
+      document.querySelectorAll(".center-chip").forEach((chip) => {
+        chip.classList.toggle("selected", chip.dataset.center === selectedCenter);
+      });
+    }
+
+    document.querySelectorAll(".center-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        selectedCenter = chip.dataset.center;
+        renderCenterDetail();
+      });
+    });
+
+    document.querySelectorAll(".scenario-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".scenario-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const p = PRESETS[btn.dataset.preset];
+        slPneumo.value = p.pneumo;
+        slAc.value = p.ac;
+        slExercise.value = p.exercise;
+        slPaco2.value = p.paco2;
+        slPao2.value = p.pao2;
+      });
+    });
+
+    document.getElementById("btnReset").addEventListener("click", () => {
+      const p = PRESETS.normal;
+      slPneumo.value = p.pneumo;
+      slAc.value = p.ac;
+      slExercise.value = p.exercise;
+      slPaco2.value = p.paco2;
+      slPao2.value = p.pao2;
+      document.querySelectorAll(".scenario-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.preset === "normal");
+      });
+    });
+
+    /**
+     * Tính toán các thông số điều hòa thần kinh - hóa học & thông số chu kỳ thở
+     */
+    function computeModel() {
+      const pneumo = Number(slPneumo.value) / 100;       // 0..1
+      const acRaw = Number(slAc.value) / 100;           // 0..1
+      const exercise = Number(slExercise.value) / 100; // 0..1
+      const paco2 = Number(slPaco2.value);              // 25..75 mmHg
+      const pao2 = Number(slPao2.value);                // 40..115 mmHg
+
+      lblPneumo.textContent = `${Math.round(pneumo * 100)}%`;
+      lblAc.textContent = `${Math.round(acRaw * 100)}%`;
+      lblExercise.textContent = `${Math.round(exercise * 100)}%`;
+      lblPaco2.textContent = `${paco2} mmHg`;
+      lblPao2.textContent = `${pao2} mmHg`;
+
+      // Drive hóa học từ PaCO2 (tăng khi >40 mmHg) và PaO2 (tăng mạnh khi <60 mmHg)
+      const co2Drive = Math.max(0, (paco2 - 36) / 38);
+      const o2Drive = pao2 < 75 ? Math.min(1, (75 - pao2) / 35) * 0.85 : 0;
+      const chemicalDrive = Math.min(1.2, co2Drive * 0.8 + o2Drive * 0.65);
+
+      // Lực ức chế của Pneumotaxic lên AC (mạnh khi Pneumotaxic cao)
+      const pneumoInhibitionToAc = pneumo * 0.78;
+      // Hoạt tính thực hiệu dụng của Apneustic Center (AC)
+      const effectiveAc = Math.max(0.03, Math.min(1.0, acRaw * (1.28 - pneumoInhibitionToAc * 0.72) + acRaw * 0.12));
+
+      // Tốc độ tăng xung ramp của DRG
+      const rampSlope = Math.min(1.6, 0.55 + exercise * 0.68 + chemicalDrive * 0.45);
+
+      // Thời gian hít vào Ti: tăng khi effectiveAc cao, giảm khi pneumo cao hoặc rampSlope rất nhanh
+      const rawTi = (1.75 + effectiveAc * 2.15 - pneumo * 0.65) / (0.85 + rampSlope * 0.25);
+      const ti = Math.max(0.55, Math.min(4.6, Number(rawTi.toFixed(2))));
+
+      // Hoạt động thở ra chủ động của VRG (tăng mạnh khi vận động hoặc drive hóa học cao)
+      const vrgActivity = Math.max(0.02, Math.min(1.0, exercise * 0.85 + chemicalDrive * 0.35 - 0.05));
+
+      // Thời gian thở ra Te: giảm khi VRG hoạt động mạnh hoặc nhịp thở tăng, nhưng hơi kéo dài khi AC rất cao
+      const rawTe = (3.1 - vrgActivity * 1.25 + effectiveAc * 0.45) / (0.82 + pneumo * 0.42);
+      const te = Math.max(0.7, Math.min(4.2, Number(rawTe.toFixed(2))));
+
+      const period = ti + te;
+      const freq = Math.max(4, Math.min(42, Math.round(60 / period)));
+
+      // Thể tích khí lưu thông VT (L): tăng khi rampSlope và effectiveAc cao
+      const vt = Math.max(0.28, Math.min(2.25, Number(((0.38 + rampSlope * 0.48) * (0.72 + effectiveAc * 0.78)).toFixed(2))));
+
+      statTi.textContent = `${ti.toFixed(2)} s`;
+      statTe.textContent = `${te.toFixed(2)} s`;
+      statFreq.textContent = `${freq} lần/phút`;
+      statVt.textContent = `${vt.toFixed(2)} L`;
+
+      if (vt >= 1.5) {
+        hbWarning.textContent = `Vượt ngưỡng Hering–Breuer (${vt.toFixed(2)} L ≥ 1.50 L)`;
+        hbWarning.className = "text-[11px] px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40";
+      } else {
+        hbWarning.textContent = "Ngưỡng Hering–Breuer: ~1.50 L";
+        hbWarning.className = "text-[11px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30";
+      }
+
+      if (effectiveAc > 0.62) {
+        acStatusBanner.innerHTML = `<strong>AC đang hoạt động mạnh (${Math.round(effectiveAc * 100)}%):</strong> Lực ức chế từ cầu não chưa đủ để ngắt sớm → <strong>Ti kéo dài (${ti.toFixed(2)}s)</strong>, <strong>VT tăng (${vt.toFixed(2)}L)</strong>, xu hướng hít vào kéo dài / giảm tần số thở.`;
+      } else {
+        acStatusBanner.innerHTML = `<strong>Vai trò nhân AC:</strong> Thúc đẩy/kéo dài pha hít vào (<em>apneustic drive</em>); bình thường chịu sự ức chế/điều biến từ Pneumotaxic Center và phản xạ Hering–Breuer qua dây X.`;
+      }
+
+      return {
+        pneumo,
+        acRaw,
+        effectiveAc,
+        pneumoInhibitionToAc,
+        exercise,
+        paco2,
+        pao2,
+        chemicalDrive,
+        vrgActivity,
+        rampSlope,
+        ti,
+        te,
+        period,
+        freq,
+        vt
+      };
+    }
+
+    // Canvas & hạt xung thần kinh
+    const brainCanvas = document.getElementById("brainCanvas");
+    const brainCtx = brainCanvas.getContext("2d");
+    const scopeCanvas = document.getElementById("scopeCanvas");
+    const scopeCtx = scopeCanvas.getContext("2d");
+
+    // Các hộp trung tâm trên sơ đồ thân não (tọa độ chuẩn logic 640x540)
+    const BOXES = {
+      PNEUMO: { id: "PNEUMO", x: 56, y: 66, w: 225, h: 58, label: "Pneumotaxic Center", sub: "Cầu não trên (ức chế AC & ngắt ramp)", color: "#38bdf8" },
+      AC:     { id: "AC",     x: 345, y: 88, w: 235, h: 64, label: "Apneustic Center (AC)", sub: "Cầu não dưới (kéo dài hít vào)", color: "#fb7185" },
+      DRG:    { id: "DRG",    x: 56, y: 235, w: 235, h: 64, label: "DRG (Nhân bó đơn độc)", sub: "Hành não lưng — nhịp & xung ramp", color: "#22c55e" },
+      VRG:    { id: "VRG",    x: 345, y: 245, w: 235, h: 64, label: "VRG (Hành não trước-bên)", sub: "Thở ra gắng sức / tăng thông khí", color: "#fbbf24" },
+      CHEMO:  { id: "CHEMO",  x: 185, y: 348, w: 270, h: 54, label: "Vùng Nhạy Cảm Hóa Học", sub: "Hành não (H⁺ / PaCO₂) + Hóa thụ thể", color: "#a78bfa" }
+    };
+
+    // Hạt xung thần kinh chạy dọc các đường dẫn truyền chính
+    const pulses = Array.from({ length: 28 }, (_, idx) => ({
+      pathIdx: idx % 7,
+      progress: (idx * 0.17) % 1
+    }));
+
+    const history = [];
+    let simTime = 0;
+    let lastTimestamp = null;
+
+    // Cho phép nhấp trực tiếp vào các khối trung tâm trên canvas thân não
+    brainCanvas.addEventListener("click", (e) => {
+      const rect = brainCanvas.getBoundingClientRect();
+      const scaleX = 640 / rect.width;
+      const scaleY = 540 / rect.height;
+      const mx = (e.clientX - rect.left) * scaleX;
+      const my = (e.clientY - rect.top) * scaleY;
+
+      for (const key of Object.keys(BOXES)) {
+        const b = BOXES[key];
+        if (mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h) {
+          selectedCenter = key;
+          renderCenterDetail();
+          break;
+        }
+      }
+    });
+
+    function resizeCanvasToDisplaySize(canvas, logicalW, logicalH) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const targetW = Math.round(logicalW * dpr);
+      const targetH = Math.round(logicalH * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+    }
+
+    function drawArrow(ctx, x1, y1, x2, y2, color, width, label, isInhibitory = false) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      if (isInhibitory) {
+        // Vẽ vạch ngang ức chế (T-bar) đặc trưng trong sơ đồ thần kinh
+        const perp = angle + Math.PI / 2;
+        const barLen = 7;
+        ctx.beginPath();
+        ctx.moveTo(x2 - Math.cos(perp) * barLen, y2 - Math.sin(perp) * barLen);
+        ctx.lineTo(x2 + Math.cos(perp) * barLen, y2 + Math.sin(perp) * barLen);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - 8.5 * Math.cos(angle - 0.36), y2 - 8.5 * Math.sin(angle - 0.36));
+        ctx.lineTo(x2 - 8.5 * Math.cos(angle + 0.36), y2 - 8.5 * Math.sin(angle + 0.36));
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      if (label) {
+        ctx.font = "600 10.5px Inter, system-ui, sans-serif";
+        ctx.fillStyle = "#e2e8f0";
+        const lx = (x1 + x2) / 2 + 6;
+        const ly = (y1 + y2) / 2 - 5;
+        ctx.fillText(label, lx, ly);
+      }
+      ctx.restore();
+    }
+
+    function drawBrainDiagram(s, inhaling, rampNorm, vtNorm) {
+      resizeCanvasToDisplaySize(brainCanvas, 640, 540);
+      const dpr = brainCanvas.width / 640;
+      brainCtx.save();
+      brainCtx.scale(dpr, dpr);
+      brainCtx.clearRect(0, 0, 640, 540);
+
+      // Vùng CẦU NÃO (Pons)
+      brainCtx.fillStyle = "rgba(30, 58, 95, 0.38)";
+      brainCtx.strokeStyle = "#334e7a";
+      brainCtx.lineWidth = 1.5;
+      brainCtx.beginPath();
+      brainCtx.roundRect(24, 24, 592, 152, 12);
+      brainCtx.fill();
+      brainCtx.stroke();
+      brainCtx.fillStyle = "#7dd3fc";
+      brainCtx.font = "700 11px Inter, system-ui, sans-serif";
+      brainCtx.fillText("CẦU NÃO (PONS)", 38, 44);
+
+      // Vùng HÀNH NÃO (Medulla)
+      brainCtx.fillStyle = "rgba(20, 42, 74, 0.42)";
+      brainCtx.strokeStyle = "#2b4368";
+      brainCtx.beginPath();
+      brainCtx.roundRect(24, 194, 592, 224, 12);
+      brainCtx.fill();
+      brainCtx.stroke();
+      brainCtx.fillStyle = "#86efac";
+      brainCtx.fillText("HÀNH NÃO (MEDULLA)", 38, 214);
+
+      // Dây thần kinh IX & X (hướng tâm / phản xạ phế vị Hering-Breuer)
+      brainCtx.strokeStyle = "#64748b";
+      brainCtx.setLineDash([5, 4]);
+      brainCtx.lineWidth = 1.6;
+      brainCtx.beginPath();
+      brainCtx.moveTo(85, 514);
+      brainCtx.lineTo(85, 299);
+      brainCtx.stroke();
+      brainCtx.setLineDash([]);
+      brainCtx.fillStyle = "#cbd5e1";
+      brainCtx.font = "11px Inter, system-ui, sans-serif";
+      brainCtx.fillText("Dây IX & X (Hóa thụ thể / Phế vị)", 34, 530);
+
+      // Đường vận động hô hấp tới cơ hoành & cơ thở ra
+      brainCtx.strokeStyle = inhaling ? "#22c55e" : "#475569";
+      brainCtx.lineWidth = inhaling ? 2.6 : 1.6;
+      brainCtx.beginPath();
+      brainCtx.moveTo(173, 299);
+      brainCtx.lineTo(173, 456);
+      brainCtx.stroke();
+      brainCtx.fillStyle = inhaling ? "#4ade80" : "#94a3b8";
+      brainCtx.fillText(inhaling ? "Cơ hoành co (Hít vào)" : "Cơ hoành giãn (Thở ra)", 190, 474);
+
+      // Khối cơ thở ra (VRG -> cơ thành bụng/liên sườn trong khi thở ra gắng sức)
+      const activeExhale = !inhaling && s.vrgActivity > 0.3;
+      brainCtx.strokeStyle = activeExhale ? "#fbbf24" : "#475569";
+      brainCtx.lineWidth = activeExhale ? 2.5 : 1.5;
+      brainCtx.beginPath();
+      brainCtx.moveTo(462, 309);
+      brainCtx.lineTo(462, 456);
+      brainCtx.stroke();
+      brainCtx.fillStyle = activeExhale ? "#fcd34d" : "#94a3b8";
+      brainCtx.fillText(activeExhale ? "Cơ thở ra co mạnh (VRG)" : "Thở ra thụ động / Nghỉ", 375, 474);
+
+      // Phổi & thể tích khí lưu thông trực quan ở góc dưới phải
+      const lungScale = 0.72 + vtNorm * 0.34;
+      brainCtx.save();
+      brainCtx.translate(545, 488);
+      brainCtx.scale(lungScale, lungScale);
+      brainCtx.fillStyle = inhaling ? "rgba(56, 189, 248, 0.25)" : "rgba(148, 163, 184, 0.16)";
+      brainCtx.strokeStyle = inhaling ? "#38bdf8" : "#94a3b8";
+      brainCtx.lineWidth = 2;
+      brainCtx.beginPath();
+      brainCtx.ellipse(0, 0, 26, 32, 0, 0, Math.PI * 2);
+      brainCtx.fill();
+      brainCtx.stroke();
+      brainCtx.restore();
+      brainCtx.fillStyle = "#bae6fd";
+      brainCtx.font = "600 11px Inter, system-ui, sans-serif";
+      brainCtx.fillText(`VT: ${s.vt.toFixed(2)} L`, 518, 530);
+
+      // Các đường liên kết chức năng (bao gồm ức chế AC từ Pneumotaxic và kéo dài hít vào từ AC)
+      drawArrow(brainCtx, 281, 100, 345, 114, "#38bdf8", 1.5 + s.pneumo * 2, `Ức chế AC (${Math.round(s.pneumo * 100)}%)`, true);
+      drawArrow(brainCtx, 165, 124, 165, 235, "#38bdf8", 1.8, "Ngắt ramp", true);
+      drawArrow(brainCtx, 435, 152, 250, 235, "#fb7185", 1.8 + s.effectiveAc * 2.6, "Kéo dài hít vào (AC)", false);
+      drawArrow(brainCtx, 291, 268, 345, 272, "#fbbf24", 1.4 + s.vrgActivity * 2.2, "Tràn xung", false);
+      drawArrow(brainCtx, 290, 348, 220, 299, "#a78bfa", 1.5 + s.chemicalDrive * 2, "Kích thích H⁺/CO₂/O₂", false);
+
+      // Định nghĩa các đường đi của hạt xung thần kinh
+      const paths = [
+        { x1: 281, y1: 100, x2: 345, y2: 114, color: "#38bdf8", active: s.pneumo > 0.1 },
+        { x1: 435, y1: 152, x2: 250, y2: 235, color: "#fb7185", active: inhaling || s.effectiveAc > 0.45 },
+        { x1: 165, y1: 124, x2: 165, y2: 235, color: "#38bdf8", active: s.pneumo > 0.15 },
+        { x1: 291, y1: 268, x2: 345, y2: 272, color: "#fbbf24", active: s.vrgActivity > 0.25 },
+        { x1: 290, y1: 348, x2: 220, y2: 299, color: "#a78bfa", active: s.chemicalDrive > 0.15 },
+        { x1: 173, y1: 299, x2: 173, y2: 456, color: "#22c55e", active: inhaling },
+        { x1: 462, y1: 309, x2: 462, y2: 456, color: "#fbbf24", active: activeExhale }
+      ];
+
+      for (const p of pulses) {
+        const path = paths[p.pathIdx];
+        if (!path.active) continue;
+        const px = path.x1 + (path.x2 - path.x1) * p.progress;
+        const py = path.y1 + (path.y2 - path.y1) * p.progress;
+        brainCtx.fillStyle = path.color;
+        brainCtx.beginPath();
+        brainCtx.arc(px, py, 3.8, 0, Math.PI * 2);
+        brainCtx.fill();
+      }
+
+      // Vẽ các khối trung tâm thần kinh
+      for (const key of Object.keys(BOXES)) {
+        const b = BOXES[key];
+        const isSelected = selectedCenter === key;
+        let isHot = false;
+        if (key === "AC") isHot = s.effectiveAc > 0.55;
+        if (key === "PNEUMO") isHot = s.pneumo > 0.6;
+        if (key === "DRG") isHot = inhaling;
+        if (key === "VRG") isHot = activeExhale;
+        if (key === "CHEMO") isHot = s.chemicalDrive > 0.35;
+
+        brainCtx.fillStyle = isSelected ? "#1b2e4d" : "#0b1323";
+        brainCtx.strokeStyle = isSelected ? "#ffffff" : (isHot ? b.color : "#33496b");
+        brainCtx.lineWidth = isSelected || isHot ? 2.6 : 1.5;
+        brainCtx.beginPath();
+        brainCtx.roundRect(b.x, b.y, b.w, b.h, 10);
+        brainCtx.fill();
+        brainCtx.stroke();
+
+        brainCtx.fillStyle = "#f8fafc";
+        brainCtx.font = "700 12.5px Inter, system-ui, sans-serif";
+        brainCtx.fillText(b.label, b.x + 12, b.y + 23);
+
+        brainCtx.fillStyle = "#94a3b8";
+        brainCtx.font = "11px Inter, system-ui, sans-serif";
+        brainCtx.fillText(b.sub, b.x + 12, b.y + 42);
+      }
+
+      brainCtx.restore();
+    }
+
+    function drawOscilloscope(s) {
+      resizeCanvasToDisplaySize(scopeCanvas, 520, 540);
+      const dpr = scopeCanvas.width / 520;
+      scopeCtx.save();
+      scopeCtx.scale(dpr, dpr);
+      scopeCtx.clearRect(0, 0, 520, 540);
+
+      const padL = 44;
+      const padR = 16;
+      const top1 = 24;
+      const h1 = 230; // Đồ thị trên: Xung Inspiratory Ramp (DRG) & Tác động AC
+      const top2 = 286;
+      const h2 = 225; // Đồ thị dưới: Thể tích lưu thông VT (L) & Ngưỡng Hering-Breuer (1.5 L)
+      const plotW = 520 - padL - padR;
+
+      // Khung đồ thị 1: Ramp & AC
+      scopeCtx.fillStyle = "#08101e";
+      scopeCtx.strokeStyle = "#1f3252";
+      scopeCtx.lineWidth = 1.2;
+      scopeCtx.beginPath();
+      scopeCtx.roundRect(padL, top1, plotW, h1, 8);
+      scopeCtx.fill();
+      scopeCtx.stroke();
+
+      scopeCtx.fillStyle = "#cbd5e1";
+      scopeCtx.font = "600 11px Inter, system-ui, sans-serif";
+      scopeCtx.fillText("Xung Inspiratory Ramp (DRG) & Tác động kéo dài của AC", padL + 10, top1 + 17);
+
+      // Khung đồ thị 2: Thể tích VT & Ngưỡng Hering-Breuer
+      scopeCtx.fillStyle = "#08101e";
+      scopeCtx.beginPath();
+      scopeCtx.roundRect(padL, top2, plotW, h2, 8);
+      scopeCtx.fill();
+      scopeCtx.stroke();
+
+      scopeCtx.fillStyle = "#cbd5e1";
+      scopeCtx.fillText("Thể Tích Khí Lưu Thông VT (L) & Ngưỡng Hering–Breuer (~1.5 L)", padL + 10, top2 + 17);
+
+      // Đường ngưỡng phản xạ Hering-Breuer (~1.5 L trên thang 2.4 L)
+      const hbRatio = 1.5 / 2.4;
+      const hbY = top2 + h2 - hbRatio * (h2 - 26);
+      scopeCtx.save();
+      scopeCtx.setLineDash([6, 5]);
+      scopeCtx.strokeStyle = "#fbbf24";
+      scopeCtx.lineWidth = 1.4;
+      scopeCtx.beginPath();
+      scopeCtx.moveTo(padL + 4, hbY);
+      scopeCtx.lineTo(padL + plotW - 4, hbY);
+      scopeCtx.stroke();
+      scopeCtx.fillStyle = "#fbbf24";
+      scopeCtx.font = "600 10.5px Inter, system-ui, sans-serif";
+      scopeCtx.fillText("Ngưỡng Hering–Breuer (1.50 L)", padL + plotW - 165, hbY - 5);
+      scopeCtx.restore();
+
+      if (history.length > 1) {
+        const maxPts = 280;
+
+        // Vẽ đường tác động AC (màu hồng san hô)
+        scopeCtx.strokeStyle = "#fb7185";
+        scopeCtx.lineWidth = 1.8;
+        scopeCtx.beginPath();
+        history.forEach((pt, i) => {
+          const x = padL + (i / (maxPts - 1)) * plotW;
+          const y = top1 + h1 - 12 - pt.acDrive * (h1 - 44);
+          if (i === 0) scopeCtx.moveTo(x, y);
+          else scopeCtx.lineTo(x, y);
+        });
+        scopeCtx.stroke();
+
+        // Vẽ đường xung Ramp hít vào của DRG (màu xanh ngọc lục bảo)
+        scopeCtx.strokeStyle = "#22c55e";
+        scopeCtx.lineWidth = 2.4;
+        scopeCtx.beginPath();
+        history.forEach((pt, i) => {
+          const x = padL + (i / (maxPts - 1)) * plotW;
+          const y = top1 + h1 - 12 - pt.ramp * (h1 - 44);
+          if (i === 0) scopeCtx.moveTo(x, y);
+          else scopeCtx.lineTo(x, y);
+        });
+        scopeCtx.stroke();
+
+        // Vẽ đường thể tích khí lưu thông VT (màu xanh da trời)
+        scopeCtx.strokeStyle = "#38bdf8";
+        scopeCtx.lineWidth = 2.4;
+        scopeCtx.beginPath();
+        history.forEach((pt, i) => {
+          const x = padL + (i / (maxPts - 1)) * plotW;
+          const y = top2 + h2 - 10 - (pt.vt / 2.4) * (h2 - 26);
+          if (i === 0) scopeCtx.moveTo(x, y);
+          else scopeCtx.lineTo(x, y);
+        });
+        scopeCtx.stroke();
+      }
+
+      scopeCtx.restore();
+    }
+
+    function animate(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
+
+      const s = computeModel();
+      simTime += dt;
+
+      // Cập nhật vị trí các hạt xung thần kinh
+      const speedFactor = 0.45 + s.rampSlope * 0.45 + s.chemicalDrive * 0.35;
+      for (const p of pulses) {
+        p.progress = (p.progress + dt * speedFactor) % 1;
+      }
+
+      const cyclePos = simTime % s.period;
+      const inhaling = cyclePos < s.ti;
+
+      let rampNorm = 0;
+      let vtNorm = 0;
+      let acDrive = 0;
+
+      if (inhaling) {
+        const u = cyclePos / s.ti;
+        rampNorm = Math.min(1, u * (0.75 + s.rampSlope * 0.35));
+        vtNorm = Math.sin(u * Math.PI * 0.5);
+        acDrive = s.effectiveAc * (0.45 + 0.55 * u);
+        phaseBadge.textContent = "Hít vào (Inspiratory Ramp)";
+        phaseBadge.className = "text-[11px] px-2.5 py-0.5 rounded-full font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+      } else {
+        const v = (cyclePos - s.ti) / s.te;
+        rampNorm = 0;
+        // Thở ra nhanh hơn khi VRG hoạt động mạnh
+        const expCurve = Math.pow(Math.max(0, 1 - v), 1 + s.vrgActivity * 1.1);
+        vtNorm = expCurve;
+        acDrive = s.effectiveAc * 0.12;
+        phaseBadge.textContent = s.vrgActivity > 0.35 ? "Thở ra chủ động (VRG)" : "Thở ra thụ động";
+        phaseBadge.className = "text-[11px] px-2.5 py-0.5 rounded-full font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40";
+      }
+
+      const currentVt = Math.max(0, s.vt * vtNorm);
+      history.push({ ramp: rampNorm, acDrive, vt: currentVt });
+      if (history.length > 280) history.shift();
+
+      drawBrainDiagram(s, inhaling, rampNorm, vtNorm);
+      drawOscilloscope(s);
+
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener("load", () => {
+      renderCenterDetail();
+      requestAnimationFrame(animate);
+    });
+  </script>
+</body>
+</html>
