@@ -109,6 +109,7 @@
     }
     canvas {
       width: 100%;
+      height: 390px;
       background: #060b14;
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -176,7 +177,7 @@
 
     <div class="panel">
       <h2>Sơ đồ điều hòa Cầu não – Hành não</h2>
-      <canvas id="netCanvas" width="540" height="420"></canvas>
+      <canvas id="netCanvas"></canvas>
       <div class="legend">
         <span><strong style="color:#38bdf8">●</strong> Pneumotaxic</span>
         <span><strong style="color:#fb7185">●</strong> Apneustic Center (AC)</span>
@@ -187,7 +188,7 @@
 
     <div class="panel">
       <h2>Dao động ký Ramp DRG &amp; Thể tích (VT)</h2>
-      <canvas id="waveCanvas" width="540" height="420"></canvas>
+      <canvas id="waveCanvas"></canvas>
       <div class="legend">
         <span><strong style="color:#22c55e">—</strong> Xung Ramp hít vào</span>
         <span><strong style="color:#38bdf8">—</strong> Thể tích VT (L)</span>
@@ -247,27 +248,48 @@
       return { ac, pneumo, ramp, vrg, ti, te, period, vt };
     }
 
-    const netCtx = document.getElementById('netCanvas').getContext('2d');
-    const waveCtx = document.getElementById('waveCanvas').getContext('2d');
-    const trail = [];
-    let t = 0;
+    const netCanvas = document.getElementById('netCanvas');
+    const waveCanvas = document.getElementById('waveCanvas');
+    const netCtx = netCanvas.getContext('2d');
+    const waveCtx = waveCanvas.getContext('2d');
+
+    function syncCanvasSize(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(300, Math.floor(rect.width));
+      const h = Math.max(240, Math.floor(rect.height));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      return { w, h };
+    }
+
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      const rad = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rad, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rad);
+      ctx.arcTo(x + w, y + h, x, y + h, rad);
+      ctx.arcTo(x, y + h, x, y, rad);
+      ctx.arcTo(x, y, x + w, y, rad);
+      ctx.closePath();
+    }
 
     function box(ctx, x, y, w, h, title, desc, stroke, highlight) {
       ctx.save();
       ctx.fillStyle = '#0f172a';
       ctx.strokeStyle = stroke;
       ctx.lineWidth = highlight ? 3 : 1.6;
-      ctx.beginPath();
-      ctx.roundRect(x, y, w, h, 9);
+      drawRoundedRect(ctx, x, y, w, h, 9);
       ctx.fill();
       ctx.stroke();
 
       ctx.fillStyle = '#f8fafc';
-      ctx.font = 'bold 12.5px system-ui, sans-serif';
-      ctx.fillText(title, x + 12, y + 21);
+      ctx.font = 'bold 12px system-ui, sans-serif';
+      ctx.fillText(title, x + 10, y + 20);
       ctx.fillStyle = '#94a3b8';
-      ctx.font = '11px system-ui, sans-serif';
-      ctx.fillText(desc, x + 12, y + 38);
+      ctx.font = '10.5px system-ui, sans-serif';
+      ctx.fillText(desc, x + 10, y + 36);
       ctx.restore();
     }
 
@@ -297,53 +319,108 @@
       ctx.restore();
     }
 
+    const trail = [];
+    let t = 0;
+
     function loop() {
-      const s = readState();
-      t += 0.016;
-      const cyc = t % s.period;
-      const inhaling = cyc < s.ti;
-      const rampVal = inhaling ? (cyc / s.ti) : 0;
-      const vtVal = inhaling
-        ? s.vt * Math.sin((cyc / s.ti) * Math.PI * 0.5)
-        : s.vt * Math.cos(((cyc - s.ti) / s.te) * Math.PI * 0.5);
+      try {
+        const s = readState();
+        t += 0.016;
+        const cyc = t % s.period;
+        const inhaling = cyc < s.ti;
+        const rampVal = inhaling ? (cyc / s.ti) : 0;
+        const vtVal = inhaling
+          ? s.vt * Math.sin((cyc / s.ti) * Math.PI * 0.5)
+          : s.vt * Math.cos(((cyc - s.ti) / s.te) * Math.PI * 0.5);
 
-      netCtx.clearRect(0, 0, 540, 420);
-      netCtx.fillStyle = '#132036';
-      netCtx.fillRect(20, 16, 500, 174);
-      netCtx.fillStyle = '#94a3b8';
-      netCtx.font = 'bold 11px system-ui, sans-serif';
-      netCtx.fillText('CẦU NÃO (PONS)', 32, 34);
+        const nSize = syncCanvasSize(netCanvas);
+        netCtx.clearRect(0, 0, nSize.w, nSize.h);
 
-      netCtx.fillStyle = '#101b2e';
-      netCtx.fillRect(20, 204, 500, 196);
-      netCtx.fillText('HÀNH NÃO (MEDULLA)', 32, 222);
+        const pad = 16;
+        const midY = Math.floor(nSize.h * 0.48);
+        const boxW = Math.min(205, Math.floor((nSize.w - pad * 3) / 2));
 
-      box(netCtx, 42, 48, 210, 50, 'Pneumotaxic Center', `Hoạt tính: ${Math.round(s.pneumo * 100)}%`, '#38bdf8', s.pneumo > 0.65);
-      box(netCtx, 290, 118, 210, 52, 'Apneustic Center (AC)', `Hoạt tính: ${Math.round(s.ac * 100)}%`, '#fb7185', s.ac > 0.55);
-      box(netCtx, 42, 240, 220, 54, 'DRG (Nhân bó đơn độc)', inhaling ? 'Phát xung Ramp hít vào' : 'Ngắt xung / Thở ra', '#22c55e', inhaling);
-      box(netCtx, 290, 322, 210, 54, 'VRG (Hành não trước-bên)', s.vrg > 0.35 ? 'Tăng thở ra gắng sức' : 'Nghỉ khi thở thường', '#fb923c', !inhaling && s.vrg > 0.35);
+        netCtx.fillStyle = '#132036';
+        netCtx.fillRect(pad, pad, nSize.w - pad * 2, midY - pad - 6);
+        netCtx.fillStyle = '#94a3b8';
+        netCtx.font = 'bold 11px system-ui, sans-serif';
+        netCtx.fillText('CẦU NÃO (PONS)', pad + 10, pad + 16);
 
-      link(netCtx, 252, 74, 395, 118, '#38bdf8', 'Ức chế AC');
-      link(netCtx, 395, 170, 175, 240, '#fb7185', 'Kéo dài hít vào');
-      link(netCtx, 152, 294, 385, 322, '#fb923c', 'Tràn xung');
+        netCtx.fillStyle = '#101b2e';
+        netCtx.fillRect(pad, midY + 4, nSize.w - pad * 2, nSize.h - midY - pad - 4);
+        netCtx.fillText('HÀNH NÃO (MEDULLA)', pad + 10, midY + 20);
 
-      trail.push({ ramp: rampVal, vt: Math.max(0, vtVal) });
-      if (trail.length > 260) trail.shift();
+        const leftX = pad + 12;
+        const rightX = Math.max(leftX + boxW + 24, nSize.w - pad - boxW - 12);
+        const pY = pad + 26;
+        const acY = Math.max(pY + 56, midY - 64);
+        const drgY = midY + 30;
+        const vrgY = Math.max(drgY + 62, nSize.h - pad - 62);
 
-      waveCtx.clearRect(0, 0, 540, 420);
-      const ox = 42, oy = 24, w = 472, h = 360;
+        box(netCtx, leftX, pY, boxW, 46, 'Pneumotaxic Center', `Hoạt tính: ${Math.round(s.pneumo * 100)}%`, '#38bdf8', s.pneumo > 0.65);
+        box(netCtx, rightX, acY, boxW, 48, 'Apneustic Center (AC)', `Hoạt tính: ${Math.round(s.ac * 100)}%`, '#fb7185', s.ac > 0.55);
+        box(netCtx, leftX, drgY, boxW, 50, 'DRG (Nhân bó đơn độc)', inhaling ? 'Phát xung Ramp hít vào' : 'Ngắt xung / Thở ra', '#22c55e', inhaling);
+        box(netCtx, rightX, vrgY, boxW, 50, 'VRG (Hành não trước-bên)', s.vrg > 0.35 ? 'Tăng thở ra gắng sức' : 'Nghỉ khi thở thường', '#fb923c', !inhaling && s.vrg > 0.35);
 
-      const hbY = oy + h * (1 - 1.5 / 2.4);
-      waveCtx.save();
-      waveCtx.setLineDash([6, 6]);
-      waveCtx.strokeStyle = '#facc15';
-      waveCtx.beginPath();
-      waveCtx.moveTo(ox, hbY);
-      waveCtx.lineTo(ox + w, hbY);
-      waveCtx.stroke();
-      waveCtx.fillStyle = '#facc15';
-      waveCtx.font = '11px system-ui, sans-serif';
-      waveCtx.fillText('Hering-Breuer (~1.5 L)', ox + 8, hbY - 6);
-      waveCtx.restore();
+        link(netCtx, leftX + boxW, pY + 23, rightX, acY + 20, '#38bdf8', 'Ức chế AC');
+        link(netCtx, rightX + boxW * 0.4, acY + 48, leftX + boxW * 0.7, drgY, '#fb7185', 'Kéo dài hít vào');
+        link(netCtx, leftX + boxW * 0.75, drgY + 50, rightX + boxW * 0.4, vrgY, '#fb923c', 'Tràn xung');
 
-      waveCtx.strokeStyle = '#283856
+        trail.push({ ramp: rampVal, vt: Math.max(0, vtVal) });
+        if (trail.length > 260) trail.shift();
+
+        const wSize = syncCanvasSize(waveCanvas);
+        waveCtx.clearRect(0, 0, wSize.w, wSize.h);
+        const ox = 38, oy = 20, w = Math.max(120, wSize.w - 54), h = Math.max(120, wSize.h - 44);
+
+        const hbY = oy + h * (1 - 1.5 / 2.4);
+        waveCtx.save();
+        waveCtx.setLineDash([6, 6]);
+        waveCtx.strokeStyle = '#facc15';
+        waveCtx.beginPath();
+        waveCtx.moveTo(ox, hbY);
+        waveCtx.lineTo(ox + w, hbY);
+        waveCtx.stroke();
+        waveCtx.fillStyle = '#facc15';
+        waveCtx.font = '11px system-ui, sans-serif';
+        waveCtx.fillText('Hering-Breuer (~1.5 L)', ox + 8, hbY - 6);
+        waveCtx.restore();
+
+        waveCtx.strokeStyle = '#283856';
+        waveCtx.beginPath();
+        waveCtx.moveTo(ox, oy);
+        waveCtx.lineTo(ox, oy + h);
+        waveCtx.lineTo(ox + w, oy + h);
+        waveCtx.stroke();
+
+        if (trail.length > 1) {
+          waveCtx.strokeStyle = '#22c55e';
+          waveCtx.lineWidth = 2.2;
+          waveCtx.beginPath();
+          trail.forEach((pt, i) => {
+            const x = ox + (i / (trail.length - 1)) * w;
+            const y = oy + h - pt.ramp * (h * 0.75);
+            if (i === 0) waveCtx.moveTo(x, y); else waveCtx.lineTo(x, y);
+          });
+          waveCtx.stroke();
+
+          waveCtx.strokeStyle = '#38bdf8';
+          waveCtx.lineWidth = 2.4;
+          waveCtx.beginPath();
+          trail.forEach((pt, i) => {
+            const x = ox + (i / (trail.length - 1)) * w;
+            const y = oy + h - (pt.vt / 2.4) * h;
+            if (i === 0) waveCtx.moveTo(x, y); else waveCtx.lineTo(x, y);
+          });
+          waveCtx.stroke();
+        }
+      } catch (err) {
+        console.error(err);
+      }
+      requestAnimationFrame(loop);
+    }
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
