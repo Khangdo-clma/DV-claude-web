@@ -1,2240 +1,389 @@
-<!DOCTYPE html>
-<html lang="vi"><head><script data-bard-client-injected="true">(function(firebaseConfig, initialAuthToken, appId) {
-        window.__firebase_config = firebaseConfig;
-        window.__initial_auth_token = initialAuthToken;
-        window.__app_id = appId;
-            })("\n{\n  \"apiKey\": \"AIzaSyCqyCcs2R2e7AegGjvFAwG98wlamtbHvZY\",\n  \"authDomain\": \"bard-frontend.firebaseapp.com\",\n  \"projectId\": \"bard-frontend\",\n  \"storageBucket\": \"bard-frontend.firebasestorage.app\",\n  \"messagingSenderId\": \"175205271074\",\n  \"appId\": \"1:175205271074:web:2b7bd4d34d33bf38e6ec7b\"\n}\n","eyJhbGciOiJSUzI1NiIsImtpZCI6ImU1MzJlZTE3NDhmMzVlYzA5NDhjNzI4ODgzMWYwYjZmZTU3OThhZWIiLCJ0eXAiOiJKV1QifQ.eyJzdWIiOiJmaXJlYmFzZS1hZG1pbnNkay1mYnN2Y0BiYXJkLWZyb250ZW5kLmlhbS5nc2VydmljZWFjY291bnQuY29tIiwiYXVkIjoiaHR0cHM6Ly9pZGVudGl0eXRvb2xraXQuZ29vZ2xlYXBpcy5jb20vZ29vZ2xlLmlkZW50aXR5LmlkZW50aXR5dG9vbGtpdC52MS5JZGVudGl0eVRvb2xraXQiLCJ1aWQiOiIxNDI1NTU2NjUzMzMzMjM3MjYyOSIsImlzcyI6ImZpcmViYXNlLWFkbWluc2RrLWZic3ZjQGJhcmQtZnJvbnRlbmQuaWFtLmdzZXJ2aWNlYWNjb3VudC5jb20iLCJjbGFpbXMiOnsiYXBwSWQiOiJjXzVkNDA2ODY2MWJiNTYwN2RfcmVzcGlyYXRvcnlfY29udHJvbF9tb2RlbC5odG1sLTE5NyJ9LCJleHAiOjE3OTY3NDEzMjUsImlhdCI6MTc5NjczNzcyNSwiYWxnIjoiUlMyNTYifQ.B4W4iraoNk4-Lr0cmHwQg4mLA_7V47Q_RZ-gI-v4Y7LK9NArOC25THmOoYHYlC0i5UTJw6Of-KGupleS6TFH8gifVuzmr6FFi_NJbaxVhLFWxGVfL8yyjwwEAWmV7rwTq_vKJUbqfbk0p4FNVtGl8xAW2jH3P-7DWmuiboNsTjAykBEnDaWP7meezDqd9D1ycp5Z3szKYT7VyYbTE0CwhRo00N7gIDoWhSwrxPLQJE6VFfrRPQGgGcKPNo5t4G38yp7SG5699J5RFyhUQ_zSHX58kHHZL91_LHg8aScTVlCjlYFWQEXWpexX3bI4_HKOnrvQGF0x25bKTkOIPG-64w","c_5d4068661bb5607d_respiratory_control_model.html-197")</script><script data-bard-client-injected="true">
-  document.addEventListener('input', (event) => {
-    if (event.target && (event.target.isContentEditable || event.target.hasAttribute('contenteditable'))) {
-      const clonedDoc = document.cloneNode(true);
-      const injectedScripts = clonedDoc.querySelectorAll('[data-bard-client-injected="true"]');
-      injectedScripts.forEach(el => el.remove());
-      window.parent.postMessage({
-        type: 'inlineEdit',
-        html: '<!DOCTYPE html>\n' + clonedDoc.documentElement.outerHTML
-      }, '*');
-    }
-  });
-</script><script data-bard-client-injected="true">(function(){'use strict';window.addEventListener("message",a=>{a.data&&a.data.type==="SUPPLEMENTAL_DATA_UPDATE"&&window.dispatchEvent(new CustomEvent("supplementaldataupdate",{detail:a.data.data}))});}).call(this);
-</script><script data-bard-client-injected="true">(function() {
-  const SCROLL_KEYS = new Set([
-    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
-    ' ', 'Spacebar', 'PageUp', 'PageDown', 'Home', 'End',
-  ]);
-  const HORIZONTAL_KEYS = new Set(['ArrowLeft', 'ArrowRight']);
-
-  function isTextEntryTarget(target) {
-    if (!target) return false;
-    const tagName = target.tagName;
-    return tagName === 'INPUT' || tagName === 'TEXTAREA' ||
-        tagName === 'SELECT' || target.isContentEditable === true;
-  }
-
-  // An element absorbs the key only if it both overflows on the axis being
-  // scrolled and is configured to scroll on that axis. The cheap dimension
-  // test runs first because getComputedStyle forces a style recalc, and this
-  // runs on every keypress. Each axis is read from its own longhand: the
-  // 'overflow' shorthand serializes as two values when the axes differ, which
-  // is the common 'overflow-x: hidden; overflow-y: auto' pane.
-  function canScroll(node, horizontal) {
-    const overflows = horizontal ? node.scrollWidth > node.clientWidth
-                                 : node.scrollHeight > node.clientHeight;
-    if (!overflows) return false;
-    const style = window.getComputedStyle(node);
-    const overflow = horizontal ? style.overflowX : style.overflowY;
-    return overflow === 'auto' || overflow === 'scroll';
-  }
-
-  // Walks up from the event target so nested scrollers keep their behavior.
-  // <body> is included because pages that pin the root height make it the
-  // scroll container.
-  function hasScrollableAncestor(target, horizontal) {
-    let node = target;
-    while (node && node !== document.documentElement) {
-      if (canScroll(node, horizontal)) return true;
-      node = node.parentElement;
-    }
-    return false;
-  }
-
-  function rootCanScroll(horizontal) {
-    const scroller = document.scrollingElement || document.documentElement;
-    if (!scroller) return false;
-    // Tolerate a pixel of rounding so subpixel layouts do not look scrollable.
-    return horizontal ? scroller.scrollWidth > window.innerWidth + 1
-                      : scroller.scrollHeight > window.innerHeight + 1;
-  }
-
-  window.addEventListener('keydown', function(event) {
-    if (!SCROLL_KEYS.has(event.key)) return;
-    if (event.defaultPrevented) return;
-    // Alt and Meta turn arrows into browser history navigation, and Ctrl is
-    // reserved for shortcuts, so none of them are scroll intent.
-    if (event.altKey || event.metaKey || event.ctrlKey) return;
-
-    const target = event.target;
-    if (isTextEntryTarget(target)) return;
-
-    // Anything that can still absorb the scroll gets to keep it.
-    const horizontal = HORIZONTAL_KEYS.has(event.key);
-    if (rootCanScroll(horizontal)) return;
-    if (hasScrollableAncestor(target, horizontal)) return;
-
-    event.preventDefault();
-  }, {capture: true, passive: false});
-})();</script><script data-bard-client-injected="true">(function() {
-  // Ensure this script is executed only once
-  if (window.firebaseAuthBridgeScriptLoaded) {
-    return;
-  }
-  window.firebaseAuthBridgeScriptLoaded = true;
-
-  let nextTokenPromiseId = 0;
-
-  // Stores { resolve, reject } for ongoing token requests
-  const pendingTokenPromises = {};
-
-  // Listen for messages from the Host Application
-  window.addEventListener('message', function(event) {
-
-    const messageData = event.data;
-
-  if (messageData && messageData.type === 'RESOLVE_NEW_FIREBASE_TOKEN') {
-      const { success, token, error, promiseId } = messageData ?? {};
-      if (pendingTokenPromises[promiseId]) {
-        if (success) {
-          pendingTokenPromises[promiseId].resolve(token);
-        } else {
-          pendingTokenPromises[promiseId].reject(new Error(error || 'Token refresh failed from host.'));
-        }
-        delete pendingTokenPromises[promiseId];
-      }
-    }
-  });
-
-  // Expose a function for the Generated App to request a new Firebase token
-  window.requestNewFirebaseToken = function() {
-    const currentPromiseId = nextTokenPromiseId++;
-    const promise = new Promise((resolve, reject) => {
-      pendingTokenPromises[currentPromiseId] = { resolve, reject };
-    });
-    if (window.parent && window.parent !== window) {
-      window.parent.postMessage({
-        type: 'REQUEST_NEW_FIREBASE_TOKEN',
-        promiseId: currentPromiseId
-      }, '*');
-    } else {
-      pendingTokenPromises[currentPromiseId].reject(new Error('No parent window to request token from.'));
-      delete pendingTokenPromises[currentPromiseId];
-    }
-    return promise;
-  };
-})();</script><script data-bard-client-injected="true">
-let realOriginalGetUserMedia = null;
-if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-  realOriginalGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
-}
-
-(function() {
-  if (navigator.mediaDevices && navigator.mediaDevices.__proto__) {
-    try {
-      Object.defineProperty(navigator.mediaDevices.__proto__, 'getUserMedia', {
-        get: function() {
-          return undefined; // Or throw an error
-        },
-        configurable: false
-      });
-    } catch (error) {
-      console.error("Error defining prototype getter:", error);
-    }
-  }
-})();
-
-(function() {
-  const pendingMediaResolvers = {};
-  let nextMediaPromiseId = 0;
-
-  function requestMediaPermissions(constraints) {
-    const mediaPromiseId = nextMediaPromiseId++;
-    const promise = new Promise((resolve, reject) => {
-      pendingMediaResolvers[mediaPromiseId] = (granted) => {
-        delete pendingMediaResolvers[mediaPromiseId];
-        resolve(granted);
-      };
-    });
-
-    window.parent.postMessage({
-      type: 'requestMediaPermission',
-      constraints: constraints,
-      promiseId: mediaPromiseId,
-    }, '*');
-
-    return promise;
-  }
-
-  let originalGetUserMedia = realOriginalGetUserMedia;
-
-  function interceptGetUserMedia() {
-    if (navigator.mediaDevices) {
-      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
-        value: function(constraints) {
-          return requestMediaPermissions(constraints).then((granted) => {
-            if (granted) {
-              if (originalGetUserMedia) {
-                return originalGetUserMedia(constraints);
-              } else {
-                throw new Error("Original getUserMedia not available.");
-              }
-            } else {
-              throw new DOMException('Permission denied', 'NotAllowedError');
-            }
-          });
-        },
-        writable: false,
-        configurable: false
-      });
-    }
-  }
-
-  interceptGetUserMedia();
-
-  const observer = new MutationObserver(function(mutationsList, observer) {
-    for (const mutation of mutationsList) {
-      if (mutation.type === 'reconfigured' && mutation.name === 'getUserMedia' && mutation.object === navigator.mediaDevices) {
-        interceptGetUserMedia();
-      } else if (mutation.type === 'attributes' && mutation.attributeName === 'getUserMedia' && mutation.target === navigator.mediaDevices) {
-        interceptGetUserMedia();
-      } else if (mutation.type === 'childList' && mutation.addedNodes) {
-        mutation.addedNodes.forEach(node => {
-          if (node === navigator.mediaDevices) {
-            interceptGetUserMedia();
-          }
-        });
-      }
-    }
-  });
-
-  function interceptSpeechRecognition() {
-    if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
-      return;
-    }
-
-    const OriginalSpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-
-    const SpeechRecognitionWrapper = function(...args) {
-      const recognizer = new OriginalSpeechRecognition(...args);
-      const originalStart = recognizer.start.bind(recognizer);
-
-      recognizer.start = function() {
-        requestMediaPermissions({ audio: true }).then(granted => {
-          if (granted) {
-            originalStart();
-          } else {
-            const errorEvent = new SpeechRecognitionErrorEvent('error');
-            errorEvent.error = 'not-allowed'; // This is the standard error for permission denial.
-            recognizer.dispatchEvent(errorEvent);
-          }
-        });
-      };
-
-      return recognizer;
-    };
-
-    SpeechRecognitionWrapper.prototype = OriginalSpeechRecognition.prototype;
-    SpeechRecognitionWrapper.prototype.constructor = SpeechRecognitionWrapper;
-
-    if (window.SpeechRecognition) {
-      window.SpeechRecognition = SpeechRecognitionWrapper;
-    }
-    if (window.webkitSpeechRecognition) {
-      window.webkitSpeechRecognition = SpeechRecognitionWrapper;
-    }
-  }
-
-  interceptSpeechRecognition();
-
-  window.addEventListener('message', function(event) {
-    if (event.data) {
-      if (event.data.type === 'resolveMediaPermission') {
-        const { promiseId, granted } = event.data;
-        if (pendingMediaResolvers[promiseId]) {
-          pendingMediaResolvers[promiseId](granted);
-        }
-      }
-    }
-  });
-
-})();</script><script ws-interception-config="{&quot;parentOrigin&quot;:&quot;https://gemini.google.com&quot;,&quot;proxiedDomains&quot;:[]}" data-bard-client-injected="true">(function(){'use strict';var u=typeof Object.defineProperties=="function"?Object.defineProperty:function(b,d,e){if(b==Array.prototype||b==Object.prototype)return b;b[d]=e.value;return b};function v(b){b=["object"==typeof globalThis&&globalThis,b,"object"==typeof window&&window,"object"==typeof self&&self,"object"==typeof global&&global];for(var d=0;d<b.length;++d){var e=b[d];if(e&&e.Math==Math)return e}throw Error("Cannot find global object");}var w=v(this);
-function y(b,d){if(d)a:{var e=w;b=b.split(".");for(var h=0;h<b.length-1;h++){var k=b[h];if(!(k in e))break a;e=e[k]}b=b[b.length-1];h=e[b];d=d(h);d!=h&&d!=null&&u(e,b,{configurable:!0,writable:!0,value:d})}}function z(b){function d(h){return b.next(h)}function e(h){return b.throw(h)}return new Promise(function(h,k){function m(n){n.done?h(n.value):Promise.resolve(n.value).then(d,e).then(m,k)}m(b.next())})}y("globalThis",function(b){return b||w});/*
-
- Copyright The Closure Library Authors.
- SPDX-License-Identifier: Apache-2.0
-*/
-function A(b,d){function e(){}e.prototype=d.prototype;b.i=d.prototype;b.prototype=new e;b.prototype.constructor=b;b.h=function(h,k,m){for(var n=Array(arguments.length-2),p=2;p<arguments.length;p++)n[p-2]=arguments[p];return d.prototype[k].apply(h,n)}};function B(b,d,e="*"){function h(a){if(typeof a==="string")return F.encode(a).buffer;if(a instanceof ArrayBuffer)return a.slice(0);if(ArrayBuffer.isView(a))return a.buffer.slice(a.byteOffset,a.byteOffset+a.byteLength);throw Error("Invalid data type");}function k(a){a=h(a);var f={type:"send",data:new Uint8Array(a)},g;(g=r)==null||g.postMessage(f,[a])}function m(){if(!r)throw Error("Data port not captured yet.");r.onmessage=a=>{if(a.data.type==="message"){a=new MessageEvent("message",{data:G.decode(a.data.data)});
-let f;(f=c.onmessage)==null||f.call(c,a);c.dispatchEvent(a)}}}function n(){if(!t)throw Error("Control port not captured yet.");t.onmessage=a=>{switch(a.data.type){case "open":l=1;var f=new Event("open"),g;(g=c.onopen)==null||g.call(c,f);c.dispatchEvent(f);q.forEach(H=>{k(H)});q=[];break;case "close":g=a.data;l=3;g=new CloseEvent("close",{code:g.code,reason:g.reason,wasClean:g.wasClean});(f=c.onclose)==null||f.call(c,g);c.dispatchEvent(g);break;case "error":l=3;f=new Event("error");let x;(x=c.onerror)==
-null||x.call(c,f);c.dispatchEvent(f)}}}function p(a){return z(function*(){var f=new MessageChannel;t=f.port1;var g=new MessageChannel;r=g.port1;n();m();window.parent.postMessage({type:"websocket_open",portOrdering:["control","data"],url:b,protocols:a||[],connectionId:I},e,[f.port2,g.port2])}())}var c=Reflect.construct(EventTarget,[],new.target);c.CONNECTING=0;c.OPEN=1;c.CLOSING=2;c.CLOSED=3;c.url=b;c.binaryType="arraybuffer";c.protocol="";c.extensions="";var l=0,t=null,r=null,q=[],F=new TextEncoder,
-G=new TextDecoder;c.onopen=null;c.onmessage=null;c.onclose=null;c.onerror=null;Object.defineProperty(c,"readyState",{get:()=>l,enumerable:!0,configurable:!0});Object.defineProperty(c,"bufferedAmount",{get:()=>{var a=0;q.forEach(f=>{a+=typeof f==="string"?f.length:f.byteLength});return a},enumerable:!0,configurable:!0});var I=function(){var a;return((a=globalThis.crypto)==null?0:a.randomUUID)?globalThis.crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,f=>{var g=Math.random()*
-16|0;return(f==="x"?g:g&3|8).toString(16)})}();c.send=a=>{if(l===1)a instanceof Blob?a.arrayBuffer().then(f=>{k(f)}):k(a);else if(l===0)if(typeof a==="string")q.push(a);else if(a instanceof ArrayBuffer||ArrayBuffer.isView(a))q.push(h(a));else throw Error("Sending Blob is not supported before the connection is open.");else console.debug("WebSocket send called in CLOSING or CLOSED state; ignored.")};c.close=(a=1E3,f="")=>{if(l!==2&&l!==3){l=2;a={type:"close",code:a,reason:f,wasClean:a===1E3};var g;
-(g=t)==null||g.postMessage(a)}};Promise.resolve().then(()=>p(d));return c}A(B,EventTarget);var C=document.currentScript,D=C==null?void 0:C.getAttribute("ws-interception-config");if(!D)throw Error("WebSocket Interceptor: Missing ws-interception-config attribute in the script tag.");var E=JSON.parse(D);if(!E.parentOrigin||typeof E.parentOrigin!=="string")throw Error("WebSocket Interceptor: Invalid parentOrigin in ws-interception-config");
-(function(b){var d=Object.getOwnPropertyDescriptor(window,"WebSocket");if(!d||d.writable||d.configurable)d=Object.assign(function(e,h){try{let k=(new URL(e)).hostname;if(b.proxiedDomains.some(m=>k===m||k.endsWith(`.${m}`)))return new B(e,h,b.parentOrigin)}catch(k){throw window.parent.postMessage({type:"websocket_blocked",url:e,reason:"blocked_invalid_url"},b.parentOrigin),new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");}window.parent.postMessage({type:"websocket_blocked",
-url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");},{CONNECTING:0,OPEN:1,CLOSING:2,CLOSED:3}),Object.defineProperty(window,"WebSocket",{value:d,writable:!1,configurable:!1})})({proxiedDomains:E.proxiedDomains||[],parentOrigin:E.parentOrigin});}).call(this);
-</script><script data-bard-client-injected="true">((function(modelInformation) {
-  const originalFetch = window.fetch;
-  // TODO: b/421908508 - Move these out of the script and match all generative AI model calls.
-  let googleLlmBaseApiUrls = [
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':streamGenerateContent',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':generateContent',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predict',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predictLongRunning',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageEditModelName + ':generateContent',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageTransformModelName + ':generateContent',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predict',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predictLongRunning',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.ttsModelName + ':generateContent',
-  ];
-  modelInformation.deprecatedTextModelNames.forEach((modelName) => {
-    googleLlmBaseApiUrls.push(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
-    );
-  });
-  modelInformation.deprecatedImageModelNames.forEach((modelName) => {
-    googleLlmBaseApiUrls.push(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predict',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predictLongRunning',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
-    );
-  });
-  modelInformation.deprecatedGenerateImageModelNames.forEach((modelName) => {
-    googleLlmBaseApiUrls.push(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
-    );
-  });
-  modelInformation.deprecatedImageTransformModelNames.forEach((modelName) => {
-    googleLlmBaseApiUrls.push(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
-    );
-  });
-
-  const pendingFetchResolvers = {};
-  let nextPromiseId = 0;
-
-  function handleStringInput(input, optionsArgument) {
-    const actualUrl = input;
-    const fetchCallArgs = [actualUrl, optionsArgument];
-    const effectiveOptions = optionsArgument || {};
-    const bodyForApiKeyCheck = effectiveOptions.body;
-    const bodyForPostMessage = effectiveOptions.body;
-    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
-  }
-
-  function handleRequestInput(input, optionsArgument) {
-    const actualUrl = input.url;
-    const fetchCallArgs = [input, optionsArgument];
-    const effectiveOptions = { method: input.method, headers: new Headers(input.headers) };
-    let bodyForApiKeyCheck;
-    let bodyForPostMessage;
-
-    if (optionsArgument) {
-      if (optionsArgument.method) effectiveOptions.method = optionsArgument.method;
-      if (optionsArgument.headers) effectiveOptions.headers = new Headers(optionsArgument.headers);
-      if ('body' in optionsArgument) {
-        bodyForApiKeyCheck = optionsArgument.body;
-        bodyForPostMessage = optionsArgument.body;
-      } else {
-        bodyForApiKeyCheck = undefined;
-        bodyForPostMessage = input.body;
-      }
-    } else {
-      bodyForApiKeyCheck = undefined;
-      bodyForPostMessage = input.body;
-    }
-    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
-  }
-
-  window.fetch = function(input, optionsArgument) {
-    let actualUrl;
-    let fetchCallArgs;
-    let effectiveOptions = {};
-    let bodyForApiKeyCheck;
-    let bodyForPostMessage;
-
-    if (typeof input === 'string') {
-      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleStringInput(input, optionsArgument));
-    } else if (input instanceof Request) {
-      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleRequestInput(input, optionsArgument));
-    } else {
-      return originalFetch.apply(window, [input, optionsArgument]);
-    }
-
-    effectiveOptions.method = effectiveOptions.method || 'GET';
-    if (!effectiveOptions.headers) {
-      effectiveOptions.headers = new Headers();
-    }
-
-
-    if (typeof actualUrl === 'string' && googleLlmBaseApiUrls.some((url) => actualUrl.startsWith(url))) {
-      let apiKeyIsNull = true;
-
-      const regex = new RegExp("models/([^:]+)");
-      const modelNameMatch = actualUrl.match(regex);
-      const modelName = modelNameMatch ? modelNameMatch[1] : 'unspecified';
-
-
-      try {
-        const urlObject = new URL(actualUrl);  // Use URL object for robust parsing
-        const apiKeyParam = urlObject.searchParams.get('key');
-        if (apiKeyParam) {
-          apiKeyIsNull = false;
-        }
-      } catch (e) {
-        // Continue checks even if URL parsing fails
-      }
-
-      if (apiKeyIsNull && effectiveOptions.headers) {
-        const h = new Headers(effectiveOptions.headers);
-        const apiKeyHeaderValue = h.get('X-API-Key') || h.get('x-api-key');
-        if (apiKeyHeaderValue) {
-          apiKeyIsNull = false;
-          return originalFetch.apply(window, fetchCallArgs);
-        }
-      }
-
-      if (apiKeyIsNull && effectiveOptions.method && ['POST', 'PUT', 'PATCH'].includes(effectiveOptions.method.toUpperCase()) && typeof bodyForApiKeyCheck === 'string') {
-        try {
-          const bodyData = JSON.parse(bodyForApiKeyCheck);
-          if (bodyData && bodyData.apiKey) {
-            apiKeyIsNull = false;
-            return originalFetch.apply(window, fetchCallArgs);
-          }
-        } catch (e) {
-          // Ignore JSON parsing errors
-        }
-      }
-
-      if(apiKeyIsNull) {
-        const promiseId = nextPromiseId++;
-        const promise = new Promise((resolve) => {
-          pendingFetchResolvers[promiseId] = (resolvedResponse) => {
-            delete pendingFetchResolvers[promiseId];
-            resolve(resolvedResponse);
-          };
-        });
-
-        let serializedBodyForPostMessage;
-        if (typeof bodyForPostMessage === 'string' || bodyForPostMessage == null) {
-            serializedBodyForPostMessage = bodyForPostMessage;
-        } else if (bodyForPostMessage instanceof ReadableStream) {
-            serializedBodyForPostMessage = null;
-        } else {
-            try {
-                serializedBodyForPostMessage = JSON.stringify(bodyForPostMessage);
-            } catch (e) {
-                serializedBodyForPostMessage = null;
-            }
-        }
-
-        const messageOptions = {
-            method: effectiveOptions.method,
-            headers: Object.fromEntries(new Headers(effectiveOptions.headers).entries()),
-            body: serializedBodyForPostMessage
-        };
-
-        window.parent.postMessage({
-          type: 'requestFetch',
-          url: actualUrl,
-          modelName: modelName,
-          options: messageOptions,
-          promiseId: promiseId,
-        }, '*');
-
-        return promise;
-      }
-      return originalFetch.apply(window, fetchCallArgs);
-    }
-    return originalFetch.apply(window, fetchCallArgs);
-  };
-
-  window.addEventListener('message', function(event) {
-    if (event.data && event.data.type === 'resolveFetch') {
-      const { promiseId, response } = event.data;
-      if (pendingFetchResolvers[promiseId]) {
-        try {
-          const reconstructedResponse = new Response(response.body, {
-            status: response.status,
-            statusText: response.statusText,
-            headers: new Headers(response.headers),
-          });
-          pendingFetchResolvers[promiseId](reconstructedResponse);
-        } catch (error) {
-          pendingFetchResolvers[promiseId](new Response(null, { status: 500, statusText: "Interceptor Response Reconstruction Error" }));
-        }
-      }
-    }
-  });
-
-}))({"textModelName":"gemini-3-flash-preview","imageModelName":"imagen-4.0-generate-001","imageEditModelName":"gemini-3.1-flash-image","imageTransformModelName":"gemini-3-pro-image","videoModelName":"veo-2.0-generate-001","ttsModelName":"gemini-2.5-flash-preview-tts","deprecatedTextModelNames":["gemini-2.0-flash","gemini-2.5-flash","gemini-2.5-flash-preview-04-17","gemini-2.5-flash-preview-05-20","gemini-2.5-flash-preview-09-2025"],"deprecatedImageModelNames":["imagen-3.0-generate-001","imagen-3.0-generate-002"],"deprecatedGenerateImageModelNames":["gemini-2.5-flash-image-preview","gemini-2.5-flash-image","gemini-3.1-flash-image-preview"],"deprecatedImageTransformModelNames":["gemini-3-pro-image-preview-11-2025"]})</script><script data-bard-client-injected="true">(function() {
-  const OVERLAY_SELECTOR =
-    'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="combobox"]';
-
-  function isVisibleOverlay(element) {
-    if (element.closest('[hidden], [aria-hidden="true"], [inert]')) {
-      return false;
-    }
-    if (window.getComputedStyle(element).visibility === 'hidden') {
-      return false;
-    }
-    for (let cur = element; cur; cur = cur.parentElement) {
-      if (window.getComputedStyle(cur).display === 'none') {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  function hasOpenOverlay() {
-    const candidates = document.querySelectorAll(OVERLAY_SELECTOR);
-    for (let i = 0; i < candidates.length; i++) {
-      if (isVisibleOverlay(candidates[i])) {
-        return true;
-      }
-    }
-    try {
-      if (document.querySelector('[popover]:popover-open')) {
-        return true;
-      }
-    } catch (e) {
-      // Ignore engines that do not support :popover-open.
-    }
-    return false;
-  }
-
-  function isNonEmptySearchInput(target) {
-    return (
-      Boolean(target) &&
-      target.tagName === 'INPUT' &&
-      typeof target.type === 'string' &&
-      target.type.toLowerCase() === 'search' &&
-      typeof target.value === 'string' &&
-      target.value.length > 0
-    );
-  }
-
-  function shouldIgnoreEscape(event) {
-    return (
-      event.key !== 'Escape' ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.shiftKey ||
-      event.isComposing ||
-      event.repeat ||
-      event.keyCode === 229 ||
-      isNonEmptySearchInput(event.target)
-    );
-  }
-
-  let shouldIgnoreCaptureState = false;
-
-  window.addEventListener(
-    'keydown',
-    function(event) {
-      if (event.key === 'Escape') {
-        shouldIgnoreCaptureState =
-          hasOpenOverlay() || isNonEmptySearchInput(event.target);
-      }
-    },
-    {capture: true},
-  );
-
-  window.addEventListener('keydown', function(event) {
-    if (
-      shouldIgnoreEscape(event) ||
-      event.defaultPrevented ||
-      shouldIgnoreCaptureState
-    ) {
-      return;
-    }
-    const wasBlockedOnCapture = shouldIgnoreCaptureState;
-    queueMicrotask(function() {
-      if (event.defaultPrevented || wasBlockedOnCapture) {
-        return;
-      }
-      if (window.parent && window.parent !== window) {
-        window.parent.postMessage({'type': 'escapeKey'}, '*');
-      }
-    });
-  });
-})();</script><script data-bard-client-injected="true">(function() {
-  function normalizeSlug(str) {
-    try {
-      return str
-        .trim()
-        .toLowerCase()
-        .replace(/[^p{L}p{N}s_-]/gu, '')
-        .replace(/s+/g, '-');
-    } catch (e) {
-      return str
-        .trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9s_-]/g, '')
-        .replace(/s+/g, '-');
-    }
-  }
-
-  function findTargetElement(hash) {
-    if (!hash || hash === '#') {
-      return null;
-    }
-    const rawId = hash.startsWith('#') ? hash.slice(1) : hash;
-    let decodedId = rawId;
-    try {
-      decodedId = decodeURIComponent(rawId);
-    } catch (e) {
-      // Ignore URI malformed errors.
-    }
-
-    // 1. Direct ID match (raw and decoded).
-    let target = document.getElementById(rawId) || document.getElementById(decodedId);
-    if (target) {
-      return target;
-    }
-
-    // 2. Name attribute match (<a name="...">).
-    try {
-      if (typeof CSS !== 'undefined' && CSS.escape) {
-        target =
-          document.querySelector('[name="' + CSS.escape(rawId) + '"]') ||
-          document.querySelector('[name="' + CSS.escape(decodedId) + '"]');
-      } else {
-        const namedElements = document.getElementsByName(rawId);
-        if (namedElements && namedElements.length > 0) {
-          return namedElements[0];
-        }
-      }
-    } catch (e) {
-      // Ignore querySelector syntax errors.
-    }
-    if (target) {
-      return target;
-    }
-
-    // 3. Match heading text by slug (for Markdown TOCs where headings lack explicit IDs).
-    const targetSlug = normalizeSlug(decodedId);
-    if (targetSlug) {
-      for (const heading of document.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
-        if (normalizeSlug(heading.textContent || '') === targetSlug) {
-          return heading;
-        }
-      }
-    }
-
-    return null;
-  }
-
-  document.addEventListener('click', function(event) {
-    const target = event.target;
-    const anchor = target && typeof target.closest === 'function' ? target.closest('a') : null;
-    if (!anchor) {
-      return;
-    }
-
-    const href = anchor.getAttribute('href');
-    if (
-      !href ||
-      href.trim().toLowerCase().startsWith('javascript:') ||
-      anchor.hasAttribute('download')
-    ) {
-      return;
-    }
-
-    // Check if the link is an in-page hash / anchor link.
-    if (href.startsWith('#')) {
-      event.preventDefault();
-      const targetElement = findTargetElement(href);
-      if (targetElement) {
-        targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
-      }
-      return;
-    }
-
-    // Check if the URL has the same origin/pathname but with a hash.
-    try {
-      const url = new URL(anchor.href, window.location.href);
-      if (
-        url.hash &&
-        url.origin === window.location.origin &&
-        url.pathname === window.location.pathname
-      ) {
-        event.preventDefault();
-        const targetElement = findTargetElement(url.hash);
-        if (targetElement) {
-          targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
-        }
-        return;
-      }
-    } catch (e) {
-      // Fall through if URL parsing fails.
-    }
-
-    // For all external or full navigation links, prevent iframe-level navigation
-    // (which breaks in AGSA WebView or sandboxed iframes) and ensure they open
-    // safely in a new tab/window.
-    if (anchor.target !== '_blank') {
-      event.preventDefault();
-      window.open(anchor.href, '_blank', 'noopener,noreferrer');
-    }
-  }, {capture: true});
-})();</script><script data-bard-client-injected="true">(function(){'use strict';function a(){window.parent.postMessage({type:"interaction"},"*")}window.addEventListener("click",a,{capture:!0,passive:!0});window.addEventListener("touchstart",a,{capture:!0,passive:!0});window.addEventListener("keydown",a,{capture:!0,passive:!0});}).call(this);
-</script><script data-bard-client-injected="true">(function() {
-  const originalConsoleLog = console.log;
-  const originalConsoleError = console.error;
-
-    /**
-   * Normalizes an error event or a promise rejection reason into a structured error object.
-   * @param {*} errorEventOrReason The error object or reason.
-   * @return {object} Structured error data { message, name, stack }.
-   */
-  function getErrorObject(errorEventOrReason) {
-    if (errorEventOrReason instanceof Error) {
-      return {
-        message: errorEventOrReason.message,
-        name: errorEventOrReason.name,
-        stack: errorEventOrReason.stack,
-      };
-    }
-    // Fallback for non-Error objects.
-    try {
-      return {
-        message: JSON.stringify(errorEventOrReason),
-        name: 'UnknownErrorType',
-        stack: null,
-      };
-    } catch (e) {
-      return {
-        message: String(errorEventOrReason),
-        name: 'UnknownErrorTypeNonStringifiable',
-        stack: null,
-      };
-    }
-  }
-
-  /**
-   * Converts an array of arguments (from log/error) into a single string.
-   * Handles Error objects specially to include their message and stack.
-   * @param {Array<*>} args - Arguments passed to console methods.
-   * @return {string} A string representation of the arguments.
-   */
-  function stringifyArgs(args) {
-    return args
-      .map((arg) => {
-        if (arg instanceof Error) {
-          const {message, stack} = arg;
-          return `Error: ${message}${stack ? ('\nStack: ' + stack) : ''}`;
-        }
-        if (typeof arg === 'object' && arg !== null) {
-          try {
-            return JSON.stringify(arg);
-          } catch (error) {
-            return '[Circular Object]';
-          }
-        } else {
-          return String(arg);
-        }
-      })
-      .join(' ');
-  }
-
-  console.log = function(...args) {
-    const logString = stringifyArgs(args);
-    window.parent.postMessage({ type: 'log', message: logString }, '*');
-    originalConsoleLog.apply(console, args);
-  };
-
-  console.error = function(...args) {
-    let errorData;
-    if (args.length > 0 && args[0] instanceof Error) {
-      const err = args[0];
-      // If the first arg is an Error, capture its details.
-      errorData = {
-        type: 'error',
-        source: 'CONSOLE_ERROR',
-        ...getErrorObject(err),
-        rawArgsString: stringifyArgs(args.slice(1)),
-        timestamp: new Date().toISOString(),
-      };
-    } else {
-      // If not an Error object, treat all args as a general error message.
-      errorData = {
-        type: 'error',
-        source: 'CONSOLE_ERROR',
-        message: stringifyArgs(args),
-        name: 'ConsoleLoggedError',
-        stack: null,
-        timestamp: new Date().toISOString(),
-      };
-    }
-    window.parent.postMessage(errorData, '*');
-    originalConsoleError.apply(console, args);
-  };
-
-  // Listen for global unhandled synchronous errors.
-  window.addEventListener('error', function(event) {
-    const errorDetails = event.error ? getErrorObject(event.error) : {
-      message: event.message,
-      name: 'GlobalError',
-      stack: null,
-      filename: event.filename,
-      lineno: event.lineno,
-      colno: event.colno,
-    };
-
-    window.parent.postMessage({
-      type: 'error',
-      source: 'global',
-      ...errorDetails,
-      message: errorDetails.message || event.message,
-      timestamp: new Date().toISOString(),
-    }, '*');
-  });
-
-  // Listen for unhandled promise rejections (asynchronous errors).
-  window.addEventListener('unhandledrejection', function(event) {
-    const errorDetails = getErrorObject(event.reason);
-
-    window.parent.postMessage({
-      type: 'error',
-      source: 'unhandledrejection',
-      ...errorDetails,
-      message: errorDetails.message || 'Unhandled Promise Rejection',
-      timestamp: new Date().toISOString(),
-    }, '*');
-  });
-
-})();</script>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mô Hình Điều Hòa Hô Hấp Thân Não (Guyton &amp; Hall - Chương 42)</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter & JetBrains Mono -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap" rel="stylesheet">
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mô hình Điều hòa Hô hấp (DRG, VRG, Cầu não &amp; Apneustic Center)</title>
   <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --inhale: #22c55e;
+      --exhale: #f97316;
+      --ac: #f43f5e;
+      --warn: #eab308;
+    }
+    * { box-sizing: border-box; }
     body {
-      font-family: 'Inter', sans-serif;
-      background-color: #0b1120;
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      background: #0f172a;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 19px; color: var(--accent); }
+    header p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+    .presets { display: flex; flex-wrap: wrap; gap: 8px; }
+    button.preset {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    button.preset:hover, button.preset.active {
+      border-color: var(--accent);
+      background: #172554;
+    }
+    main {
+      display: grid;
+      grid-template-columns: 320px 1fr 1fr;
+      gap: 16px;
+      padding: 16px 24px 28px;
+    }
+    @media (max-width: 1100px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .box h2 {
+      margin: 0 0 12px;
+      font-size: 15px;
+      color: var(--accent);
+      border-bottom: 1px solid #1e293b;
+      padding-bottom: 8px;
+    }
+    .ctrl { margin-bottom: 14px; }
+    .ctrl label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .metric {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .metric span { display: block; font-size: 11px; color: var(--muted); }
+    .metric strong { font-size: 16px; color: var(--text); }
+    canvas {
+      width: 100%;
+      background: #090e1a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: block;
+    }
+    .note {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 8px;
+      background: #172033;
+      border-left: 3px solid var(--ac);
+      font-size: 13px;
       color: #e2e8f0;
     }
-    .font-mono-tech {
-      font-family: 'JetBrains Mono', monospace;
-    }
-    /* Custom scrollbar */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #0f172a;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #334155;
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #475569;
-    }
-    /* Custom range slider */
-    input[type="range"] {
-      -webkit-appearance: none;
-      appearance: none;
-      height: 6px;
-      background: #1e293b;
-      border-radius: 999px;
-      outline: none;
-    }
-    input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 16px;
-      height: 16px;
-      border-radius: 50%;
-      background: #38bdf8;
-      cursor: pointer;
-      border: 2px solid #0f172a;
-      box-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
-      transition: transform 0.15s ease;
-    }
-    input[type="range"]::-webkit-slider-thumb:hover {
-      transform: scale(1.15);
-    }
-    .center-node {
-      cursor: pointer;
-      transition: filter 0.2s ease, transform 0.2s ease;
-    }
-    .center-node:hover {
-      filter: brightness(1.25);
-    }
-    @keyframes pulseGlow {
-      0%, 100% { opacity: 0.7; }
-      50% { opacity: 1; }
-    }
-    .active-badge {
-      animation: pulseGlow 1.5s infinite;
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 8px;
     }
   </style>
-<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0, 0, 0, 0);white-space:nowrap;border-width:0}.fixed{position:fixed}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.bottom-4{bottom:1rem}.right-4{right:1rem}.top-0{top:0px}.z-30{z-index:30}.z-50{z-index:50}.mx-auto{margin-left:auto;margin-right:auto}.mb-1{margin-bottom:0.25rem}.mb-2{margin-bottom:0.5rem}.mb-2\.5{margin-bottom:0.625rem}.ml-1{margin-left:0.25rem}.mt-0\.5{margin-top:0.125rem}.mt-1{margin-top:0.25rem}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-0\.5{height:0.125rem}.h-10{height:2.5rem}.h-2{height:0.5rem}.h-2\.5{height:0.625rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-52{height:13rem}.h-6{height:1.5rem}.h-auto{height:auto}.h-full{height:100%}.max-h-\[90vh\]{max-height:90vh}.min-h-screen{min-height:100vh}.w-10{width:2.5rem}.w-2{width:0.5rem}.w-2\.5{width:0.625rem}.w-3{width:0.75rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-6{width:1.5rem}.w-9{width:2.25rem}.w-full{width:100%}.w-px{width:1px}.max-w-2xl{max-width:42rem}.max-w-7xl{max-width:80rem}.max-w-sm{max-width:24rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;user-select:none}.list-inside{list-style-position:inside}.list-decimal{list-style-type:decimal}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-3{gap:0.75rem}.gap-4{gap:1rem}.space-y-1 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.25rem * var(--tw-space-y-reverse))}.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-3\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.875rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.875rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.overflow-x-hidden{overflow-x:hidden}.rounded{border-radius:0.25rem}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-md{border-radius:0.375rem}.rounded-xl{border-radius:0.75rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-dashed{border-style:dashed}.border-emerald-500\/50{border-color:rgb(16 185 129 / 0.5)}.border-indigo-500\/30{border-color:rgb(99 102 241 / 0.3)}.border-rose-400{--tw-border-opacity:1;border-color:rgb(251 113 133 / var(--tw-border-opacity, 1))}.border-sky-500\/30{border-color:rgb(14 165 233 / 0.3)}.border-sky-500\/40{border-color:rgb(14 165 233 / 0.4)}.border-sky-500\/60{border-color:rgb(14 165 233 / 0.6)}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85 / var(--tw-border-opacity, 1))}.border-slate-700\/70{border-color:rgb(51 65 85 / 0.7)}.border-slate-700\/80{border-color:rgb(51 65 85 / 0.8)}.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59 / var(--tw-border-opacity, 1))}.border-slate-800\/80{border-color:rgb(30 41 59 / 0.8)}.bg-amber-400{--tw-bg-opacity:1;background-color:rgb(251 191 36 / var(--tw-bg-opacity, 1))}.bg-emerald-400{--tw-bg-opacity:1;background-color:rgb(52 211 153 / var(--tw-bg-opacity, 1))}.bg-emerald-600{--tw-bg-opacity:1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.bg-indigo-500\/20{background-color:rgb(99 102 241 / 0.2)}.bg-indigo-600{--tw-bg-opacity:1;background-color:rgb(79 70 229 / var(--tw-bg-opacity, 1))}.bg-rose-400{--tw-bg-opacity:1;background-color:rgb(251 113 133 / var(--tw-bg-opacity, 1))}.bg-sky-400{--tw-bg-opacity:1;background-color:rgb(56 189 248 / var(--tw-bg-opacity, 1))}.bg-sky-500\/15{background-color:rgb(14 165 233 / 0.15)}.bg-sky-500\/20{background-color:rgb(14 165 233 / 0.2)}.bg-sky-600{--tw-bg-opacity:1;background-color:rgb(2 132 199 / var(--tw-bg-opacity, 1))}.bg-slate-700{--tw-bg-opacity:1;background-color:rgb(51 65 85 / var(--tw-bg-opacity, 1))}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.bg-slate-800\/60{background-color:rgb(30 41 59 / 0.6)}.bg-slate-800\/80{background-color:rgb(30 41 59 / 0.8)}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.bg-slate-900\/90{background-color:rgb(15 23 42 / 0.9)}.bg-slate-950{--tw-bg-opacity:1;background-color:rgb(2 6 23 / var(--tw-bg-opacity, 1))}.bg-slate-950\/70{background-color:rgb(2 6 23 / 0.7)}.bg-slate-950\/80{background-color:rgb(2 6 23 / 0.8)}.bg-slate-950\/90{background-color:rgb(2 6 23 / 0.9)}.bg-gradient-to-br{background-image:linear-gradient(to bottom right, var(--tw-gradient-stops))}.from-sky-500{--tw-gradient-from:#0ea5e9 var(--tw-gradient-from-position);--tw-gradient-to:rgb(14 165 233 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.to-indigo-600{--tw-gradient-to:#4f46e5 var(--tw-gradient-to-position)}.p-1\.5{padding:0.375rem}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-3\.5{padding:0.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.pb-3{padding-bottom:0.75rem}.pt-1{padding-top:0.25rem}.text-left{text-align:left}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-bold{font-weight:700}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-relaxed{line-height:1.625}.tracking-tight{letter-spacing:-0.025em}.tracking-wider{letter-spacing:0.05em}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77 / var(--tw-text-opacity, 1))}.text-amber-400{--tw-text-opacity:1;color:rgb(251 191 36 / var(--tw-text-opacity, 1))}.text-emerald-200{--tw-text-opacity:1;color:rgb(167 243 208 / var(--tw-text-opacity, 1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183 / var(--tw-text-opacity, 1))}.text-emerald-400{--tw-text-opacity:1;color:rgb(52 211 153 / var(--tw-text-opacity, 1))}.text-indigo-300{--tw-text-opacity:1;color:rgb(165 180 252 / var(--tw-text-opacity, 1))}.text-purple-300{--tw-text-opacity:1;color:rgb(216 180 254 / var(--tw-text-opacity, 1))}.text-purple-400{--tw-text-opacity:1;color:rgb(192 132 252 / var(--tw-text-opacity, 1))}.text-rose-300{--tw-text-opacity:1;color:rgb(253 164 175 / var(--tw-text-opacity, 1))}.text-rose-400{--tw-text-opacity:1;color:rgb(251 113 133 / var(--tw-text-opacity, 1))}.text-sky-300{--tw-text-opacity:1;color:rgb(125 211 252 / var(--tw-text-opacity, 1))}.text-sky-400{--tw-text-opacity:1;color:rgb(56 189 248 / var(--tw-text-opacity, 1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-yellow-300{--tw-text-opacity:1;color:rgb(253 224 71 / var(--tw-text-opacity, 1))}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-emerald-600\/20{--tw-shadow-color:rgb(5 150 105 / 0.2);--tw-shadow:var(--tw-shadow-colored)}.shadow-indigo-600\/20{--tw-shadow-color:rgb(79 70 229 / 0.2);--tw-shadow:var(--tw-shadow-colored)}.shadow-sky-500\/20{--tw-shadow-color:rgb(14 165 233 / 0.2);--tw-shadow:var(--tw-shadow-colored)}.shadow-sky-600\/20{--tw-shadow-color:rgb(2 132 199 / 0.2);--tw-shadow:var(--tw-shadow-colored)}.backdrop-blur{--tw-backdrop-blur:blur(8px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.after\:absolute::after{content:var(--tw-content);position:absolute}.after\:left-\[2px\]::after{content:var(--tw-content);left:2px}.after\:top-\[2px\]::after{content:var(--tw-content);top:2px}.after\:h-4::after{content:var(--tw-content);height:1rem}.after\:w-4::after{content:var(--tw-content);width:1rem}.after\:rounded-full::after{content:var(--tw-content);border-radius:9999px}.after\:border::after{content:var(--tw-content);border-width:1px}.after\:border-gray-300::after{content:var(--tw-content);--tw-border-opacity:1;border-color:rgb(209 213 219 / var(--tw-border-opacity, 1))}.after\:bg-white::after{content:var(--tw-content);--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.after\:transition-all::after{content:var(--tw-content);transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.after\:content-\[\'\'\]::after{--tw-content:'';content:var(--tw-content)}.hover\:bg-emerald-500:hover{--tw-bg-opacity:1;background-color:rgb(16 185 129 / var(--tw-bg-opacity, 1))}.hover\:bg-indigo-500:hover{--tw-bg-opacity:1;background-color:rgb(99 102 241 / var(--tw-bg-opacity, 1))}.hover\:bg-sky-500:hover{--tw-bg-opacity:1;background-color:rgb(14 165 233 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-700:hover{--tw-bg-opacity:1;background-color:rgb(51 65 85 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-800:hover{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.peer:checked ~ .peer-checked\:bg-amber-500{--tw-bg-opacity:1;background-color:rgb(245 158 11 / var(--tw-bg-opacity, 1))}.peer:checked ~ .peer-checked\:after\:translate-x-full::after{content:var(--tw-content);--tw-translate-x:100%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.peer:checked ~ .peer-checked\:after\:border-white::after{content:var(--tw-content);--tw-border-opacity:1;border-color:rgb(255 255 255 / var(--tw-border-opacity, 1))}.peer:focus ~ .peer-focus\:outline-none{outline:2px solid transparent;outline-offset:2px}@media (min-width: 640px){.sm\:inline{display:inline}.sm\:h-56{height:14rem}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:gap-3{gap:0.75rem}.sm\:p-4{padding:1rem}.sm\:p-6{padding:1.5rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}}@media (min-width: 768px){.md\:flex{display:flex}}@media (min-width: 1024px){.lg\:col-span-5{grid-column:span 5 / span 5}.lg\:col-span-7{grid-column:span 7 / span 7}.lg\:grid-cols-12{grid-template-columns:repeat(12, minmax(0, 1fr))}}</style></head>
-<body class="min-h-screen flex flex-col overflow-x-hidden">
-
-  <!-- Header -->
-  <header class="bg-slate-900/90 backdrop-blur border-b border-slate-800 px-4 py-3 sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
-          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18m0-12c-3.5 0-6 2.5-6 6v3a2 2 0 002 2h2a2 2 0 002-2v-5m0-4c3.5 0 6 2.5 6 6v3a2 2 0 01-2 2h-2a2 2 0 01-2-2v-5"></path>
-          </svg>
-        </div>
-        <div>
-          <h1 class="text-base sm:text-lg font-bold text-white tracking-tight">
-            Mô Hình Điều Hòa Hô Hấp Thân Não (Cầu Não &amp; Hành Não)
-          </h1>
-          <p class="text-xs text-slate-400">
-            Sinh lý học Guyton &amp; Hall — Chương 42: DRG, VRG, Pneumotaxic Center &amp; Hóa thụ thể
-          </p>
-        </div>
-      </div>
-
-      <!-- Global Controls & Live Readout -->
-      <div class="flex items-center gap-2 sm:gap-3">
-        <div class="hidden md:flex items-center gap-4 bg-slate-800/80 border border-slate-700/70 rounded-xl px-3.5 py-1.5 text-xs">
-          <div>
-            <span class="text-slate-400">Pha hiện tại:</span>
-            <span id="phaseBadge" class="ml-1 font-semibold text-sky-400">Hít vào (DRG Ramp tăng)</span>
-          </div>
-          <div class="h-4 w-px bg-slate-700"></div>
-          <div>
-            <span class="text-slate-400">Tần số thở:</span>
-            <span id="rrDisplay" class="ml-1 font-mono-tech font-bold text-emerald-400">11.9</span>
-            <span class="text-slate-400">lần/phút</span>
-          </div>
-          <div class="h-4 w-px bg-slate-700"></div>
-          <div>
-            <span class="text-slate-400">Khí lưu thông (V<sub>T</sub>):</span>
-            <span id="tvDisplay" class="ml-1 font-mono-tech font-bold text-amber-400">182</span>
-            <span class="text-slate-400">mL</span>
-          </div>
-        </div>
-
-        <button id="togglePlayBtn" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-semibold shadow-md shadow-sky-600/20 transition cursor-pointer">
-          <svg id="pauseIcon" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-            <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"></path>
-          </svg>
-          <svg id="playIcon" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 20 20">
-            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path>
-          </svg>
-          <span id="playBtnText">Tạm dừng</span>
-        </button>
-
-        <button id="resetBtn" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs sm:text-sm font-medium transition cursor-pointer" title="Đặt lại trạng thái thở êm dịu bình thường">
-          Đặt lại
-        </button>
-
-        <button id="downloadHtmlBtn" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow-md shadow-emerald-600/20 transition cursor-pointer" title="Tải xuống file index.html sẵn sàng đưa lên GitHub">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
-          </svg>
-          <span>Tải index.html</span>
-        </button>
-
-        <button id="deployGuideBtn" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold shadow-md shadow-indigo-600/20 transition cursor-pointer" title="Hướng dẫn đưa lên GitHub và xuất bản lên dv-claude-web.netlify.app">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
-          </svg>
-          <span class="hidden sm:inline">GitHub &amp; Netlify</span>
-        </button>
-      </div>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Mô hình Điều hòa Hô hấp (Có tích hợp Apneustic Center)</h1>
+      <p>Mô phỏng tương tác Pneumotaxic Center, Apneustic Center (AC), DRG và VRG</p>
+    </div>
+    <div class="presets">
+      <button class="preset active" data-preset="normal">Thở bình thường</button>
+      <button class="preset" data-preset="ac_high">Tăng hoạt tính AC (giảm ức chế cầu não)</button>
+      <button class="preset" data-preset="exercise">Vận động (tăng DRG + VRG)</button>
+      <button class="preset" data-preset="strong_pneumo">Pneumotaxic mạnh (thở nhanh nông)</button>
     </div>
   </header>
 
-  <!-- Toast Notification Banner (No alert()) -->
-  <div id="toastBanner" class="fixed bottom-4 right-4 z-50 hidden max-w-sm bg-slate-800 border border-emerald-500/50 text-emerald-200 px-4 py-2.5 rounded-xl shadow-2xl text-xs font-medium flex items-center gap-2">
-    <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
-    </svg>
-    <span id="toastMessage">Đã thực hiện!</span>
-  </div>
-
-  <!-- Deploy Guide Modal for GitHub & https://dv-claude-web.netlify.app/ -->
-  <div id="deployModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 hidden">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
-      <div class="flex items-start justify-between gap-3 border-b border-slate-800 pb-3">
-        <div>
-          <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-            Xuất bản Web
-          </span>
-          <h3 class="text-base sm:text-lg font-bold text-white mt-1">
-            Đưa mô hình lên GitHub &amp; <span class="text-sky-400">dv-claude-web.netlify.app</span>
-          </h3>
-          <p class="text-xs text-slate-400 mt-0.5">
-            Ứng dụng được đóng gói gọn trong một tệp <code class="text-emerald-300 font-mono-tech">index.html</code> độc lập, không cần bước build phức tạp.
-          </p>
-        </div>
-        <button id="closeDeployModalBtn" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition cursor-pointer" aria-label="Đóng">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
-          </svg>
-        </button>
+  <main>
+    <section class="box">
+      <h2>Điều khiển thông số &amp; AC</h2>
+      <div class="ctrl">
+        <label><span>Cường độ Apneustic Center (AC)</span><span id="vAc">20%</span></label>
+        <input id="sAc" type="range" min="0" max="100" value="20" />
+      </div>
+      <div class="ctrl">
+        <label><span>Pneumotaxic Center (ức chế ngắt hít vào)</span><span id="vPneumo">50%</span></label>
+        <input id="sPneumo" type="range" min="5" max="100" value="50" />
+      </div>
+      <div class="ctrl">
+        <label><span>Tốc độ tăng xung dốc (Ramp rate / Vận động)</span><span id="vDrive">50%</span></label>
+        <input id="sDrive" type="range" min="10" max="100" value="50" />
+      </div>
+      <div class="ctrl">
+        <label><span>Huy động thở ra VRG</span><span id="vVrg">10%</span></label>
+        <input id="sVrg" type="range" min="0" max="100" value="10" />
       </div>
 
-      <div class="space-y-3 text-xs text-slate-300 leading-relaxed">
-        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-1.5">
-          <div class="font-bold text-sky-300">Bước 1: Lưu tệp <code class="font-mono-tech">index.html</code> vào repository GitHub</div>
-          <p>Nhấn nút <strong>Tải index.html</strong> (hoặc sao chép toàn bộ mã nguồn bên dưới), đặt tên tệp là <code class="text-emerald-300 font-mono-tech">index.html</code> ở thư mục gốc của kho lưu trữ GitHub (branch <code class="font-mono-tech">main</code>) rồi commit &amp; push.</p>
-        </div>
-
-        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-1.5">
-          <div class="font-bold text-emerald-300">Bước 2: Kết nối &amp; xuất bản trên Netlify</div>
-          <ol class="list-decimal list-inside space-y-1 text-slate-300">
-            <li>Đăng nhập <strong>Netlify</strong>, chọn <em>Add new site → Import an existing project</em> và chọn repository GitHub vừa tạo.</li>
-            <li>Để trống <em>Build command</em> và đặt <em>Publish directory</em> là <code class="font-mono-tech text-sky-300">.</code> (hoặc thư mục chứa <code class="font-mono-tech">index.html</code>), sau đó bấm <strong>Deploy site</strong>.</li>
-            <li>Vào <em>Site configuration → Domain management</em> và gán tên miền/subdomain <code class="font-mono-tech text-amber-300">https://dv-claude-web.netlify.app/</code>.</li>
-          </ol>
-        </div>
-
-        <div class="space-y-1.5">
-          <div class="flex items-center justify-between">
-            <span class="font-semibold text-slate-200">Mã nguồn hoàn chỉnh (<code class="font-mono-tech">index.html</code>)</span>
-            <div class="flex items-center gap-2">
-              <button id="copySourceBtn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-300 font-semibold transition cursor-pointer">
-                Sao chép mã nguồn
-              </button>
-              <button id="modalDownloadBtn" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition cursor-pointer">
-                Tải index.html
-              </button>
-            </div>
-          </div>
-          <textarea id="sourcePreviewArea" readonly="" rows="7" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 font-mono-tech text-[11px] text-slate-300 focus:outline-none"></textarea>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Main Workspace -->
-  <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
-
-    <!-- Left / Center Column: Interactive Anatomical Diagram + Oscilloscope (7 cols on lg) -->
-    <div class="lg:col-span-7 flex flex-col gap-4">
-
-      <!-- Card 1: Interactive Brainstem & Lungs Dynamic Diagram -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-4 shadow-xl flex flex-col">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <div>
-            <h2 class="text-sm sm:text-base font-semibold text-white flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span>
-              Sơ Đồ Giải Phẫu - Sinh Lý Động (Thân Não &amp; Cơ Quan Đích)
-            </h2>
-            <p class="text-xs text-slate-400">Nhấp vào từng trung tâm thần kinh trên hình để xem chi tiết cấu tạo &amp; cơ chế</p>
-          </div>
-          <!-- Legend -->
-          <div class="flex flex-wrap items-center gap-3 text-[11px] bg-slate-950/70 px-2.5 py-1.5 rounded-xl border border-slate-800">
-            <span class="flex items-center gap-1 text-emerald-400"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>Kích thích (+)</span>
-            <span class="flex items-center gap-1 text-rose-400"><span class="w-2 h-2 rounded-full bg-rose-400"></span>Ức chế (-)</span>
-            <span class="flex items-center gap-1 text-amber-400"><span class="w-2 h-2 rounded-full bg-amber-400"></span>Hướng tâm (IX, X)</span>
-          </div>
-        </div>
-
-        <!-- SVG Canvas Container -->
-        <div class="relative w-full bg-slate-950/90 rounded-xl border border-slate-800/80 overflow-hidden">
-          <svg id="neuroCanvas" viewBox="0 0 820 500" class="w-full h-auto block select-none">
-            <defs>
-              <!-- Glow Filters -->
-              <filter id="glowSky" x="-30%" y="-30%" width="160%" height="160%">
-                <feGaussianBlur stdDeviation="4" result="blur"></feGaussianBlur>
-                <feMerge>
-                  <feMergeNode in="blur"></feMergeNode>
-                  <feMergeNode in="SourceGraphic"></feMergeNode>
-                </feMerge>
-              </filter>
-              <filter id="glowRose" x="-30%" y="-30%" width="160%" height="160%">
-                <feGaussianBlur stdDeviation="4" result="blur"></feGaussianBlur>
-                <feMerge>
-                  <feMergeNode in="blur"></feMergeNode>
-                  <feMergeNode in="SourceGraphic"></feMergeNode>
-                </feMerge>
-              </filter>
-              <filter id="glowAmber" x="-30%" y="-30%" width="160%" height="160%">
-                <feGaussianBlur stdDeviation="3.5" result="blur"></feGaussianBlur>
-                <feMerge>
-                  <feMergeNode in="blur"></feMergeNode>
-                  <feMergeNode in="SourceGraphic"></feMergeNode>
-                </feMerge>
-              </filter>
-
-              <!-- Brainstem Gradient -->
-              <linearGradient id="brainstemGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#1e293b"></stop>
-                <stop offset="50%" stop-color="#172033"></stop>
-                <stop offset="100%" stop-color="#0f172a"></stop>
-              </linearGradient>
-
-              <!-- Lung Gradient -->
-              <linearGradient id="lungGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.28"></stop>
-                <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.12"></stop>
-              </linearGradient>
-
-              <!-- Arrow Markers -->
-              <marker id="arrowExcite" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"></path>
-              </marker>
-              <marker id="arrowInhibit" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                <rect x="6" y="1" width="3" height="8" fill="#fb7185"></rect>
-              </marker>
-              <marker id="arrowAfferent" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"></path>
-              </marker>
-            </defs>
-
-            <!-- Subtle Grid Background -->
-            <g stroke="#1e293b" stroke-width="0.6" opacity="0.5">
-              <line x1="0" y1="100" x2="820" y2="100"></line>
-              <line x1="0" y1="200" x2="820" y2="200"></line>
-              <line x1="0" y1="300" x2="820" y2="300"></line>
-              <line x1="0" y1="400" x2="820" y2="400"></line>
-              <line x1="205" y1="0" x2="205" y2="500"></line>
-              <line x1="410" y1="0" x2="410" y2="500"></line>
-              <line x1="615" y1="0" x2="615" y2="500"></line>
-            </g>
-
-            <!-- Region Labels -->
-            <text x="195" y="24" fill="#94a3b8" font-size="12" font-weight="700" text-anchor="middle" letter-spacing="0.06em">THÂN NÃO (PONS &amp; MEDULLA)</text>
-            <text x="635" y="24" fill="#94a3b8" font-size="12" font-weight="700" text-anchor="middle" letter-spacing="0.06em">HỆ HÔ HẤP &amp; THỤ THỂ NGOẠI BIÊN</text>
-
-            <!-- ==================== BRAINSTEM ANATOMY (LEFT SIDE) ==================== -->
-            <!-- Fourth Ventricle Outline (Dorsal left side of brainstem) -->
-            <path d="M 105 90 L 72 155 L 108 225" fill="none" stroke="#475569" stroke-width="2" stroke-dasharray="4 3"></path>
-            <text x="64" y="158" fill="#64748b" font-size="10" text-anchor="end">Não thất IV</text>
-
-            <!-- Pons + Medulla + Upper Spinal Cord Silhouette -->
-            <path d="M 110 38 
-                     C 185 32, 295 45, 315 110 
-                     C 330 155, 295 190, 275 200 
-                     C 288 235, 290 310, 262 365 
-                     L 250 475 
-                     L 132 475 
-                     L 122 365 
-                     C 108 310, 105 245, 108 225 
-                     L 74 155 
-                     L 106 88 Z" fill="url(#brainstemGrad)" stroke="#334155" stroke-width="2.5"></path>
-
-            <!-- Divider between Pons and Medulla -->
-            <path d="M 108 198 Q 195 212 275 200" fill="none" stroke="#334155" stroke-width="1.5" stroke-dasharray="5 4"></path>
-            <text x="295" y="92" fill="#64748b" font-size="11" font-weight="600">CẦU NÃO</text>
-            <text x="295" y="105" fill="#475569" font-size="10">(Pons)</text>
-            <text x="292" y="255" fill="#64748b" font-size="11" font-weight="600">HÀNH NÃO</text>
-            <text x="292" y="268" fill="#475569" font-size="10">(Medulla)</text>
-            <text x="190" y="465" fill="#475569" font-size="10" text-anchor="middle">Tủy sống cổ (C3–C5) &amp; Ngực</text>
-
-            <!-- ==================== NEURAL PATHWAYS (AXONS) ==================== -->
-            <!-- 1. Pneumotaxic -> Apneustic / DRG (Inhibitory switch-off) -->
-            <path id="path-pneumo-drg" d="M 218 118 C 195 142, 165 175, 146 225" fill="none" stroke="#fb7185" stroke-width="2.2" stroke-dasharray="5 3" marker-end="url(#arrowInhibit)"></path>
-
-            <!-- 2. Apneustic -> DRG (Tonic Excitatory) -->
-            <path id="path-apneustic-drg" d="M 205 182 C 185 198, 165 212, 152 232" fill="none" stroke="#34d399" stroke-width="1.8" opacity="0.65" marker-end="url(#arrowExcite)"></path>
-
-            <!-- 3. Chemosensitive Area -> DRG (Excitatory) -->
-            <path id="path-chemo-drg" d="M 255 318 C 220 305, 185 292, 155 280" fill="none" stroke="#34d399" stroke-width="2.2" marker-end="url(#arrowExcite)"></path>
-
-            <!-- 4. DRG -> VRG Spillover (Excitatory during high drive) -->
-            <path id="path-drg-vrg" d="M 154 275 C 175 282, 190 292, 204 302" fill="none" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrowExcite)"></path>
-
-            <!-- 5. DRG -> Inspiratory Muscles (Diaphragm & External Intercostals) -->
-            <path id="path-drg-insp" d="M 138 335 L 138 418 C 138 438, 360 442, 515 385" fill="none" stroke="#38bdf8" stroke-width="2.6" marker-end="url(#arrowExcite)"></path>
-            <text x="335" y="424" fill="#38bdf8" font-size="10.5" font-weight="600">Thần kinh hoành (C3–C5) &amp; Gian sườn ngoài</text>
-
-            <!-- 6. VRG -> Expiratory Muscles (Abdominal & Internal Intercostals) -->
-            <path id="path-vrg-exp" d="M 216 365 L 216 446 C 216 468, 420 475, 540 432" fill="none" stroke="#c084fc" stroke-width="2.4" marker-end="url(#arrowExcite)"></path>
-            <text x="345" y="476" fill="#c084fc" font-size="10.5" font-weight="600">Vận động thở ra gắng sức (Cơ bụng &amp; Gian sườn trong)</text>
-
-            <!-- 7. Afferent Vagus (X) from Lung Stretch Receptors -> DRG (Hering-Breuer) -->
-            <path id="path-vagus-lung" d="M 550 265 C 430 250, 320 220, 156 250" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-dasharray="4 3" marker-end="url(#arrowAfferent)"></path>
-            <text x="380" y="228" fill="#fbbf24" font-size="10" font-weight="600">Dây X (Phản xạ căng phổi Hering-Breuer)</text>
-
-            <!-- 8. Afferent IX & X from Carotid/Aortic Bodies -> DRG (NTS) -->
-            <path id="path-chemo-periph" d="M 535 120 C 410 135, 300 185, 155 242" fill="none" stroke="#f59e0b" stroke-width="2.2" marker-end="url(#arrowAfferent)"></path>
-            <text x="385" y="142" fill="#f59e0b" font-size="10" font-weight="600">Dây IX &amp; X (Hóa thụ thể thể cảnh / thể chủ)</text>
-
-            <!-- ==================== BRAINSTEM NEURONAL CENTERS (CLICKABLE) ==================== -->
-            <!-- A. Pneumotaxic Center (Upper Dorsal Pons) -->
-            <g id="node-pneumotaxic" class="center-node" data-center="pneumotaxic">
-              <circle cx="225" cy="95" r="26" fill="#881337" stroke="#fb7185" stroke-width="2.5"></circle>
-              <circle id="glow-pneumotaxic" cx="225" cy="95" r="31" fill="none" stroke="#fb7185" stroke-width="2" opacity="0.57"></circle>
-              <text x="225" y="92" fill="#ffe4e6" font-size="10" font-weight="700" text-anchor="middle">Pneumotaxic</text>
-              <text x="225" y="104" fill="#fda4af" font-size="9" text-anchor="middle">Center</text>
-            </g>
-
-            <!-- B. Apneustic Center (Lower Pons) -->
-            <g id="node-apneustic" class="center-node" data-center="apneustic">
-              <ellipse cx="218" cy="172" rx="28" ry="17" fill="#1e293b" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="3 2"></ellipse>
-              <text x="218" y="170" fill="#cbd5e1" font-size="9" font-weight="600" text-anchor="middle">? Apneustic</text>
-              <text x="218" y="180" fill="#94a3b8" font-size="8" text-anchor="middle">Center</text>
-            </g>
-
-            <!-- C. Dorsal Respiratory Group (DRG - NTS) -->
-            <g id="node-drg" class="center-node" data-center="drg">
-              <rect x="120" y="222" width="36" height="114" rx="16" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2.8"></rect>
-              <rect id="glow-drg" x="115" y="217" width="46" height="124" rx="20" fill="none" stroke="#38bdf8" stroke-width="2.5" opacity="0.44"></rect>
-              <text x="138" y="272" fill="#e0f2fe" font-size="11" font-weight="700" text-anchor="middle">DRG</text>
-              <text x="138" y="286" fill="#7dd3fc" font-size="8.5" text-anchor="middle">(NTS)</text>
-              <text x="138" y="300" fill="#bae6fd" font-size="8" text-anchor="middle">Hít vào</text>
-            </g>
-
-            <!-- D. Ventral Respiratory Group (VRG) -->
-            <g id="node-vrg" class="center-node" data-center="vrg">
-              <rect x="198" y="268" width="36" height="98" rx="16" fill="#3b0764" stroke="#c084fc" stroke-width="2.5"></rect>
-              <rect id="glow-vrg" x="193" y="263" width="46" height="108" rx="20" fill="none" stroke="#c084fc" stroke-width="2" opacity="0.12"></rect>
-              <text x="216" y="310" fill="#f3e8ff" font-size="11" font-weight="700" text-anchor="middle">VRG</text>
-              <text x="216" y="323" fill="#d8b4fe" font-size="8" text-anchor="middle">Thở ra /</text>
-              <text x="216" y="333" fill="#d8b4fe" font-size="8" text-anchor="middle">Gắng sức</text>
-            </g>
-
-            <!-- E. Central Chemosensitive Area (Ventral Medulla) -->
-            <g id="node-chemo" class="center-node" data-center="chemo">
-              <ellipse cx="268" cy="318" rx="14" ry="34" fill="#064e3b" stroke="#34d399" stroke-width="2.2"></ellipse>
-              <ellipse id="glow-chemo" cx="268" cy="318" rx="18" ry="39" fill="none" stroke="#34d399" stroke-width="2" opacity="0.15"></ellipse>
-              <text x="316" y="313" fill="#6ee7b7" font-size="9.5" font-weight="700" text-anchor="start">Vùng nhạy</text>
-              <text x="316" y="325" fill="#6ee7b7" font-size="9.5" font-weight="700" text-anchor="start">cảm hóa học</text>
-              <text x="316" y="337" fill="#a7f3d0" font-size="8.5" text-anchor="start">(H⁺ / CO₂)</text>
-            </g>
-
-            <!-- ==================== PERIPHERAL RECEPTORS & LUNGS (RIGHT SIDE) ==================== -->
-            <!-- Carotid & Aortic Bodies Box -->
-            <g transform="translate(535, 65)">
-              <rect x="0" y="0" width="215" height="72" rx="12" fill="#1e1b18" stroke="#f59e0b" stroke-width="1.8"></rect>
-              <circle cx="24" cy="36" r="13" fill="#78350f" stroke="#fbbf24" stroke-width="2"></circle>
-              <text x="24" y="40" fill="#fef3c7" font-size="10" font-weight="700" text-anchor="middle">O₂</text>
-              <text x="46" y="23" fill="#fde68a" font-size="11" font-weight="700">Hóa thụ thể ngoại biên</text>
-              <text x="46" y="38" fill="#fcd34d" font-size="9.5">Thể cảnh (dây IX) &amp; Thể chủ (dây X)</text>
-              <text id="periphStatusText" x="46" y="54" fill="#94a3b8" font-size="9.5">PaO₂: 100 mmHg (Tín hiệu nền thấp)</text>
-            </g>
-
-            <!-- Thoracic Cage & Animated Lungs -->
-            <g transform="translate(525, 165)">
-              <!-- Ribcage Outer Frame -->
-              <path id="ribcagePath" d="M 110 20 C 45 35, 20 110, 22 195 L 198 195 C 200 110, 175 35, 110 20 Z" fill="none" stroke="#475569" stroke-width="2.5" stroke-dasharray="6 4"></path>
-              
-              <!-- Trachea -->
-              <rect x="102" y="2" width="16" height="44" rx="4" fill="#334155" stroke="#64748b" stroke-width="1.5"></rect>
-              <line x1="102" y1="12" x2="118" y2="12" stroke="#64748b" stroke-width="1"></line>
-              <line x1="102" y1="22" x2="118" y2="22" stroke="#64748b" stroke-width="1"></line>
-              <line x1="102" y1="32" x2="118" y2="32" stroke="#64748b" stroke-width="1"></line>
-
-              <!-- Dynamic Lungs Group (Scaled via JS around center 110, 115) -->
-              <g id="lungsGroup" transform="translate(110, 115) scale(0.935, 0.936)">
-                <!-- Left Lung (viewer's left = right anatomical lung) -->
-                <path d="M -8 -65 C -48 -58, -72 -5, -68 62 C -45 68, -20 65, -8 55 Z" fill="url(#lungGrad)" stroke="#38bdf8" stroke-width="2.2"></path>
-                <!-- Right Lung -->
-                <path d="M 8 -65 C 48 -58, 72 -5, 68 62 C 45 68, 20 65, 8 55 Z" fill="url(#lungGrad)" stroke="#38bdf8" stroke-width="2.2"></path>
-                <!-- Bronchioles & Stretch Receptors -->
-                <path d="M 0 -70 L -26 -25 M -26 -25 L -42 10 M -26 -25 L -22 25" stroke="#7dd3fc" stroke-width="2" fill="none"></path>
-                <path d="M 0 -70 L 26 -25 M 26 -25 L 42 10 M 26 -25 L 22 25" stroke="#7dd3fc" stroke-width="2" fill="none"></path>
-                <!-- Stretch Receptor Sensor Dots -->
-                <circle id="stretchDot1" cx="-42" cy="10" r="4.2" fill="#fbbf24"></circle>
-                <circle id="stretchDot2" cx="42" cy="10" r="4.2" fill="#fbbf24"></circle>
-              </g>
-
-              <!-- Diaphragm Muscle (Animated Dome) -->
-              <path id="diaphragmPath" d="M 24 195 Q 110 163.5 196 195" fill="none" stroke="#38bdf8" stroke-width="5.5" stroke-linecap="round"></path>
-              <text x="110" y="213" fill="#7dd3fc" font-size="10.5" font-weight="700" text-anchor="middle">Cơ hoành (Hít vào)</text>
-
-              <!-- Abdominal Muscles (Expiratory) -->
-              <path id="abdomenPath" d="M 38 228 Q 110 236.0 182 228" fill="none" stroke="#c084fc" stroke-width="4" stroke-linecap="round" opacity="0.25"></path>
-              <text x="110" y="250" fill="#d8b4fe" font-size="10" font-weight="600" text-anchor="middle">Cơ thành bụng (Thở ra gắng sức)</text>
-            </g>
-
-            <!-- Layer for Animated Action Potential Particles -->
-            <g id="actionPotentialsLayer"></g>
-          </svg>
-        </div>
+      <div class="metrics">
+        <div class="metric"><span>Thời gian hít vào (Ti)</span><strong id="mTi">2.0 s</strong></div>
+        <div class="metric"><span>Thời gian thở ra (Te)</span><strong id="mTe">3.0 s</strong></div>
+        <div class="metric"><span>Nhịp thở (f)</span><strong id="mRate">12 lần/phút</strong></div>
+        <div class="metric"><span>Thể tích lưu thông (VT)</span><strong id="mVt">0.50 L</strong></div>
       </div>
 
-      <!-- Card 2: Real-Time Inspiratory Ramp & Tidal Volume Oscilloscope -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-4 shadow-xl">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <div>
-            <h2 class="text-sm sm:text-base font-semibold text-white flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span>
-              Dao Động Ký Thời Gian Thực: Tín Hiệu "Ramp" &amp; Thể Tích Phổi
-            </h2>
-            <p class="text-xs text-slate-400">
-              Đường trên: Xung điện thế hoạt động dạng dốc (DRG Ramp) | Đường dưới: Thể tích khí lưu thông (Lít)
-            </p>
-          </div>
-          <div class="flex items-center gap-3 text-xs">
-            <span class="flex items-center gap-1.5 text-sky-400 font-medium">
-              <span class="w-3 h-0.5 bg-sky-400 inline-block"></span> Xung DRG (Ramp)
-            </span>
-            <span class="flex items-center gap-1.5 text-emerald-400 font-medium">
-              <span class="w-3 h-0.5 bg-emerald-400 inline-block"></span> Thể tích phổi (L)
-            </span>
-            <span class="flex items-center gap-1.5 text-rose-400 font-medium">
-              <span class="w-3 h-0.5 bg-rose-400 border-t border-dashed border-rose-400 inline-block"></span> Ngưỡng Hering-Breuer (1.5L)
-            </span>
-          </div>
-        </div>
-
-        <div class="w-full h-52 sm:h-56 bg-slate-950 rounded-xl border border-slate-800 overflow-hidden relative">
-          <canvas id="rampChartCanvas" class="w-full h-full block" width="1268" height="444"></canvas>
-        </div>
+      <div class="note" id="acExplain">
+        <strong>Vai trò Apneustic Center (AC):</strong> Khi lực ức chế từ trung tâm điều chỉnh nhịp cầu não giảm hoặc hoạt tính AC tăng cao, xung hít vào bị kéo dài hơn bình thường trước khi tắt, làm tăng độ sâu hít vào và giảm tần số thở.
       </div>
-    </div>
+    </section>
 
-    <!-- Right Column: Interactive Controls, Presets & Physiological Info Card (5 cols on lg) -->
-    <div class="lg:col-span-5 flex flex-col gap-4">
-
-      <!-- Card 3: Clinical & Physiological Scenarios (Presets) -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 sm:p-4 shadow-xl">
-        <h2 class="text-sm sm:text-base font-semibold text-white mb-2.5 flex items-center gap-2">
-          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
-          </svg>
-          Kịch Bản Sinh Lý &amp; Lâm Sàng (Presets)
-        </h2>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" id="presetButtons">
-          <button data-preset="normal" class="preset-btn text-left p-2.5 rounded-xl border border-sky-500/60 bg-sky-500/15 text-white transition cursor-pointer">
-            <div class="text-xs font-bold text-sky-300">1. Thở êm dịu bình thường</div>
-            <div class="text-[11px] text-slate-300 mt-0.5">DRG ~2s hít / ~3s thở ra, VRG nghỉ</div>
-          </button>
-
-          <button data-preset="exercise" class="preset-btn text-left p-2.5 rounded-xl border border-slate-700/80 bg-slate-800/60 hover:bg-slate-800 text-slate-200 transition cursor-pointer">
-            <div class="text-xs font-bold text-purple-300">2. Vận động gắng sức</div>
-            <div class="text-[11px] text-slate-400 mt-0.5">Ramp tăng nhanh, tràn xung kích hoạt VRG</div>
-          </button>
-
-          <button data-preset="strongPneumo" class="preset-btn text-left p-2.5 rounded-xl border border-slate-700/80 bg-slate-800/60 hover:bg-slate-800 text-slate-200 transition cursor-pointer">
-            <div class="text-xs font-bold text-rose-300">3. Kích thích mạnh Pneumotaxic</div>
-            <div class="text-[11px] text-slate-400 mt-0.5">Ngắt sớm (~0.5s), thở nhanh nông (30–40 l/p)</div>
-          </button>
-
-          <button data-preset="weakPneumo" class="preset-btn text-left p-2.5 rounded-xl border border-slate-700/80 bg-slate-800/60 hover:bg-slate-800 text-slate-200 transition cursor-pointer">
-            <div class="text-xs font-bold text-amber-300">4. Suy yếu Pneumotaxic</div>
-            <div class="text-[11px] text-slate-400 mt-0.5">Hít vào kéo dài (~5s+), thở chậm sâu</div>
-          </button>
-
-          <button data-preset="hypercapnia" class="preset-btn text-left p-2.5 rounded-xl border border-slate-700/80 bg-slate-800/60 hover:bg-slate-800 text-slate-200 transition cursor-pointer">
-            <div class="text-xs font-bold text-emerald-300">5. Tăng PaCO₂ / Nhiễm toan (H⁺)</div>
-            <div class="text-[11px] text-slate-400 mt-0.5">Kích hoạt vùng nhạy cảm hóa học hành não</div>
-          </button>
-
-          <button data-preset="heringBreuer" class="preset-btn text-left p-2.5 rounded-xl border border-slate-700/80 bg-slate-800/60 hover:bg-slate-800 text-slate-200 transition cursor-pointer">
-            <div class="text-xs font-bold text-yellow-300">6. Phản xạ Hering–Breuer</div>
-            <div class="text-[11px] text-slate-400 mt-0.5">Phổi căng &gt;1.5L → Dây X ngắt sớm DRG</div>
-          </button>
-        </div>
+    <section class="box">
+      <h2>Sơ đồ mạch điều hòa Cầu não – Hành não</h2>
+      <canvas id="circuitCanvas" width="520" height="410"></canvas>
+      <div class="legend">
+        <span><strong style="color:#38bdf8">●</strong> Pneumotaxic (giới hạn hít vào)</span>
+        <span><strong style="color:#f43f5e">●</strong> Apneustic Center (AC)</span>
+        <span><strong style="color:#22c55e">●</strong> DRG (nhịp &amp; Ramp)</span>
+        <span><strong style="color:#f97316">●</strong> VRG (thở ra gắng sức)</span>
       </div>
+    </section>
 
-      <!-- Card 4: Custom Sliders -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 sm:p-4 shadow-xl space-y-3.5">
-        <h2 class="text-sm sm:text-base font-semibold text-white flex items-center gap-2">
-          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path>
-          </svg>
-          Điều Chỉnh Thông Số Trực Tiếp
-        </h2>
-
-        <!-- Slider 1: Pneumotaxic Signal Strength -->
-        <div>
-          <div class="flex justify-between text-xs mb-1">
-            <span class="text-slate-300 font-medium">Cường độ tín hiệu Pneumotaxic (Cầu não)</span>
-            <span id="pneumoValText" class="font-mono-tech font-semibold text-rose-400">50% (Bình thường)</span>
-          </div>
-          <input id="pneumoSlider" type="range" min="10" max="100" value="50" class="w-full">
-          <div class="flex justify-between text-[10px] text-slate-500 mt-0.5">
-            <span>Yếu (Hít dài ~5s)</span>
-            <span>Trung bình (~2s)</span>
-            <span>Mạnh (Ngắt sớm ~0.5s)</span>
-          </div>
-        </div>
-
-        <!-- Slider 2: Exercise / VRG Spillover Drive -->
-        <div>
-          <div class="flex justify-between text-xs mb-1">
-            <span class="text-slate-300 font-medium">Mức độ vận động / Huy động VRG</span>
-            <span id="exerciseValText" class="font-mono-tech font-semibold text-purple-400">0% (Nghỉ ngơi)</span>
-          </div>
-          <input id="exerciseSlider" type="range" min="0" max="100" value="0" class="w-full">
-          <div class="flex justify-between text-[10px] text-slate-500 mt-0.5">
-            <span>Nghỉ (VRG im lặng)</span>
-            <span>Vừa</span>
-            <span>Gắng sức nặng (VRG thở ra mạnh)</span>
-          </div>
-        </div>
-
-        <!-- Slider 3: Arterial PaCO2 -->
-        <div>
-          <div class="flex justify-between text-xs mb-1">
-            <span class="text-slate-300 font-medium">Phân áp CO₂ động mạch (PaCO₂)</span>
-            <span id="paco2ValText" class="font-mono-tech font-semibold text-emerald-400">40 mmHg (pH ~7.40)</span>
-          </div>
-          <input id="paco2Slider" type="range" min="25" max="80" value="40" class="w-full">
-          <div class="flex justify-between text-[10px] text-slate-500 mt-0.5">
-            <span>25 mmHg (Giảm thông khí)</span>
-            <span>40 mmHg</span>
-            <span>80 mmHg (Kích thích mạnh H⁺)</span>
-          </div>
-        </div>
-
-        <!-- Slider 4: Arterial PaO2 -->
-        <div>
-          <div class="flex justify-between text-xs mb-1">
-            <span class="text-slate-300 font-medium">Phân áp O₂ động mạch (PaO₂)</span>
-            <span id="pao2ValText" class="font-mono-tech font-semibold text-amber-400">100 mmHg</span>
-          </div>
-          <input id="pao2Slider" type="range" min="30" max="120" value="100" class="w-full">
-          <div class="flex justify-between text-[10px] text-slate-500 mt-0.5">
-            <span>30 mmHg (Thiếu O₂ nặng)</span>
-            <span>60 mmHg (Ngưỡng bật)</span>
-            <span>100 mmHg</span>
-          </div>
-        </div>
-
-        <!-- Toggle Hering-Breuer Reflex -->
-        <div class="pt-1 border-t border-slate-800 flex items-center justify-between">
-          <div>
-            <div class="text-xs font-medium text-slate-200">Phản xạ căng phổi Hering–Breuer</div>
-            <div class="text-[11px] text-slate-400">Tự động ngắt DRG qua dây X khi V<sub>T</sub> &gt; 1.5 L</div>
-          </div>
-          <label class="relative inline-flex items-center cursor-pointer">
-            <input id="hbToggle" type="checkbox" checked="" class="sr-only peer">
-            <div class="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-500"></div>
-          </label>
-        </div>
+    <section class="box">
+      <h2>Dao động ký Ramp DRG &amp; Thể tích phổi (VT)</h2>
+      <canvas id="scopeCanvas" width="520" height="410"></canvas>
+      <div class="legend">
+        <span><strong style="color:#22c55e">—</strong> Xung dốc hít vào (DRG + AC)</span>
+        <span><strong style="color:#38bdf8">—</strong> Thể tích khí lưu thông VT (L)</span>
+        <span><strong style="color:#eab308">---</strong> Ngưỡng Hering-Breuer (~1.5 L)</span>
       </div>
-
-      <!-- Card 5: Interactive Anatomical Center Detail Card -->
-      <div id="infoCard" class="bg-slate-900 border border-sky-500/40 rounded-2xl p-3.5 sm:p-4 shadow-xl flex-1">
-        <div class="flex items-center justify-between gap-2 mb-2">
-          <div class="flex items-center gap-2">
-            <span id="infoBadge" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30">
-              HÀNH NÃO
-            </span>
-            <h3 id="infoTitle" class="text-sm sm:text-base font-bold text-white">
-              Nhóm Hô Hấp Lưng (DRG)
-            </h3>
-          </div>
-          <!-- Quick Center Selector Pills -->
-          <div class="flex gap-1">
-            <button data-select-center="drg" class="px-2 py-0.5 text-[10px] rounded bg-sky-600 text-white font-semibold cursor-pointer">DRG</button>
-            <button data-select-center="vrg" class="px-2 py-0.5 text-[10px] rounded bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">VRG</button>
-            <button data-select-center="pneumotaxic" class="px-2 py-0.5 text-[10px] rounded bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">Pons</button>
-            <button data-select-center="chemo" class="px-2 py-0.5 text-[10px] rounded bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">H⁺/CO₂</button>
-          </div>
-        </div>
-
-        <div id="infoContent" class="space-y-2 text-xs text-slate-300 leading-relaxed">
-          <p><strong class="text-sky-300">Vị trí giải phẫu:</strong> Nằm ở phần lưng hành não, chủ yếu tập trung trong <em>nhân bó đơn độc (NTS)</em> và vùng chất lưới lân cận.</p>
-          <p><strong class="text-sky-300">Tiếp nhận hướng tâm:</strong> Là trạm tận cùng của dây thần kinh thiệt hầu (IX) và lang thang (X) dẫn truyền tín hiệu từ hóa thụ thể ngoại biên, áp thụ thể và thụ thể căng phổi.</p>
-          <p><strong class="text-sky-300">Cơ chế phát xung:</strong> Tự phát nhịp hô hấp cơ bản thông qua tín hiệu dạng <strong>"dốc hít vào" (Inspiratory Ramp)</strong> tăng dần trong ~2 giây (làm phổi phồng êm ái, tránh thở hổn hển), sau đó ngừng đột ngột ~3 giây để phổi đàn hồi thở ra thụ động.</p>
-        </div>
-      </div>
-
-    </div>
+    </section>
   </main>
 
   <script>
-    /**
-     * =========================================================================
-     * MÔ HÌNH MÔ PHỎNG SINH LÝ ĐIỀU HÒA HÔ HẤP (GUYTON & HALL - CHƯƠNG 42)
-     * =========================================================================
-     */
+    const sAc = document.getElementById('sAc');
+    const sPneumo = document.getElementById('sPneumo');
+    const sDrive = document.getElementById('sDrive');
+    const sVrg = document.getElementById('sVrg');
 
-    // 1. Dữ liệu giải phẫu & sinh lý chi tiết cho từng trung tâm
-    const CENTER_DETAILS = {
-      drg: {
-        badge: "HÀNH NÃO (LƯNG)",
-        badgeClass: "bg-sky-500/20 text-sky-300 border-sky-500/30",
-        borderClass: "border-sky-500/40",
-        title: "Nhóm Hô Hấp Lưng (DRG – Dorsal Respiratory Group)",
-        html: `
-          <p><strong class="text-sky-300">Vị trí giải phẫu:</strong> Nằm dọc phần lưng hành não, chủ yếu trong <em>nhân bó đơn độc (NTS)</em> và vùng lưới kế cận.</p>
-          <p><strong class="text-sky-300">Đường hướng tâm:</strong> Nhận tín hiệu từ <strong>dây IX</strong> (thể cảnh) và <strong>dây X</strong> (thể chủ, thụ thể căng phổi, thụ thể tạng).</p>
-          <p><strong class="text-sky-300">Cơ chế &amp; Vai trò:</strong> Phát nhịp hô hấp cơ bản. Truyền tín hiệu <strong>dạng dốc (Ramp)</strong> tới cơ hoành tăng dần trong ~2 giây để phổi nở đều, rồi ngắt đột ngột ~3 giây cho thở ra thụ động. Điều chỉnh nhịp thở bằng cách thay đổi <em>tốc độ tăng dốc</em> và <em>điểm ngắt dốc</em>.</p>
-        `
-      },
-      vrg: {
-        badge: "HÀNH NÃO (TRƯỚC-BÊN)",
-        badgeClass: "bg-purple-500/20 text-purple-300 border-purple-500/30",
-        borderClass: "border-purple-500/40",
-        title: "Nhóm Hô Hấp Bụng (VRG – Ventral Respiratory Group)",
-        html: `
-          <p><strong class="text-purple-300">Vị trí giải phẫu:</strong> Cách DRG ~5 mm về phía trước và ngoài, gồm <em>nhân hoài nghi (nucleus ambiguus)</em> ở phía đầu và <em>nhân sau hoài nghi (nucleus retroambiguus)</em> ở phía đuôi.</p>
-          <p><strong class="text-purple-300">Hoạt động khi thở thường:</strong> Gần như <strong>im lặng hoàn toàn</strong> khi thở êm dịu bình thường và không tham gia tạo nhịp cơ bản.</p>
-          <p><strong class="text-purple-300">Vai trò "tăng cường" (Overdrive):</strong> Khi nhu cầu thông khí tăng cao (vận động nặng), xung từ DRG "tràn" sang VRG, huy động cả cơ hít vào phụ và đặc biệt phát xung mạnh tới <strong>cơ thành bụng &amp; cơ liên sườn trong</strong> để thở ra gắng sức.</p>
-        `
-      },
-      pneumotaxic: {
-        badge: "CẦU NÃO (LƯNG TRÊN)",
-        badgeClass: "bg-rose-500/20 text-rose-300 border-rose-500/30",
-        borderClass: "border-rose-500/40",
-        title: "Trung Tâm Điều Chỉnh Nhịp Thở (Pneumotaxic Center)",
-        html: `
-          <p><strong class="text-rose-300">Vị trí giải phẫu:</strong> Nằm ở phần lưng trên của cầu não, trong <em>nhân cạnh cánh tay (nucleus parabrachialis)</em>.</p>
-          <p><strong class="text-rose-300">Cơ chế "Switch-off":</strong> Truyền tín hiệu ức chế tới vùng hít vào (DRG) để kiểm soát <strong>điểm ngắt của dốc hít vào</strong>, giới hạn thời gian làm đầy phổi.</p>
-          <p><strong class="text-rose-300">Tác động lên nhịp thở:</strong> Tín hiệu mạnh làm hít vào ngắn còn ~0,5 giây (thở nhanh nông 30–40 lần/phút). Tín hiệu yếu làm hít vào kéo dài ≥ 5 giây (thở chậm sâu 3–5 lần/phút).</p>
-        `
-      },
-      apneustic: {
-        badge: "CẦU NÃO (DƯỚI)",
-        badgeClass: "bg-slate-500/20 text-slate-300 border-slate-500/30",
-        borderClass: "border-slate-500/40",
-        title: "Vùng Ngừng Thở Kéo Dài (? Apneustic Center)",
-        html: `
-          <p><strong class="text-slate-200">Vị trí giả định:</strong> Nằm ở phần dưới của cầu não (vẫn còn dấu hỏi về ranh giới giải phẫu chính xác ở người).</p>
-          <p><strong class="text-slate-200">Cơ chế sinh lý:</strong> Gửi tín hiệu kích thích liên tục tới DRG, có xu hướng kéo dài pha hít vào (gây kiểu thở <em>apneusis</em> – hít vào sâu kéo dài, thở ra rất ngắn).</p>
-          <p><strong class="text-slate-200">Tương tác:</strong> Bình thường chịu sự ức chế kiểm soát của <strong>Pneumotaxic Center</strong> và tín hiệu hướng tâm từ dây thần kinh X (phản xạ căng phổi).</p>
-        `
-      },
-      chemo: {
-        badge: "MẶT BỤNG HÀNH NÃO",
-        badgeClass: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
-        borderClass: "border-emerald-500/40",
-        title: "Vùng Nhạy Cảm Hóa Học Trung Ương (Chemosensitive Area)",
-        html: `
-          <p><strong class="text-emerald-300">Vị trí giải phẫu:</strong> Nằm hai bên, chỉ cách mặt bụng hành não <strong>0,2 mm</strong>.</p>
-          <p><strong class="text-emerald-300">Kích thích trực tiếp là H⁺:</strong> Các neuron cảm thụ bị kích thích trực tiếp bởi ion <strong>H⁺</strong>. Tuy nhiên H⁺ khó qua hàng rào máu – não, còn <strong>CO₂ khuếch tán rất dễ dàng</strong> qua hàng rào này.</p>
-          <p><strong class="text-emerald-300">Cơ chế khuếch đại CO₂:</strong> Khi PaCO₂ tăng, CO₂ đi vào dịch kẽ hành não và dịch não tủy, kết hợp với H₂O tạo H₂CO₃ → phân ly thành <strong>H⁺ + HCO₃⁻</strong>, từ đó kích thích mạnh vùng nhạy cảm hóa học và truyền xung kích thích DRG/VRG.</p>
-        `
-      }
+    const presets = {
+      normal: { ac: 20, pneumo: 50, drive: 50, vrg: 10 },
+      ac_high: { ac: 88, pneumo: 18, drive: 55, vrg: 15 },
+      exercise: { ac: 25, pneumo: 75, drive: 92, vrg: 80 },
+      strong_pneumo: { ac: 10, pneumo: 92, drive: 65, vrg: 25 }
     };
 
-    // 2. Trạng thái mô phỏng (Simulation State)
-    const state = {
-      isRunning: true,
-      pneumotaxic: 50,      // 10 - 100 (%)
-      exercise: 0,          // 0 - 100 (%)
-      paco2: 40,            // 25 - 80 (mmHg)
-      pao2: 100,            // 30 - 120 (mmHg)
-      heringBreuer: true,   // Bật/tắt phản xạ căng phổi > 1.5L
-      activePreset: 'normal',
-
-      // Biến động học thời gian thực
-      time: 0,
-      cycleTime: 0,
-      phase: 'INSPIRATION', // 'INSPIRATION' | 'EXPIRATION'
-      rampSignal: 0,        // 0.0 -> ~2.0+ (cường độ xung DRG)
-      lungVolume: 0.0,      // Thể tích khí lưu thông (Lít, trên nền FRC)
-      expiratoryActivity: 0,// Mức kích hoạt VRG thở ra (0 -> 1)
-      hbTriggered: false,   // Cờ báo hiệu phản xạ Hering-Breuer vừa ngắt xung
-
-      // Lịch sử vẽ dao động ký
-      history: [],
-      maxHistoryPoints: 360,
-
-      // Hạt xung thần kinh đang di chuyển trên SVG
-      particles: [],
-      particleSpawnTimers: {}
-    };
-
-    // Khởi tạo dữ liệu lịch sử trống
-    for (let i = 0; i < state.maxHistoryPoints; i++) {
-      state.history.push({ ramp: 0, volume: 0, exp: 0 });
-    }
-
-    // 3. Tham chiếu DOM
-    const pneumoSlider = document.getElementById('pneumoSlider');
-    const exerciseSlider = document.getElementById('exerciseSlider');
-    const paco2Slider = document.getElementById('paco2Slider');
-    const pao2Slider = document.getElementById('pao2Slider');
-    const hbToggle = document.getElementById('hbToggle');
-
-    const pneumoValText = document.getElementById('pneumoValText');
-    const exerciseValText = document.getElementById('exerciseValText');
-    const paco2ValText = document.getElementById('paco2ValText');
-    const pao2ValText = document.getElementById('pao2ValText');
-
-    const phaseBadge = document.getElementById('phaseBadge');
-    const rrDisplay = document.getElementById('rrDisplay');
-    const tvDisplay = document.getElementById('tvDisplay');
-    const periphStatusText = document.getElementById('periphStatusText');
-
-    const togglePlayBtn = document.getElementById('togglePlayBtn');
-    const pauseIcon = document.getElementById('pauseIcon');
-    const playIcon = document.getElementById('playIcon');
-    const playBtnText = document.getElementById('playBtnText');
-    const resetBtn = document.getElementById('resetBtn');
-
-    // SVG Elements
-    const lungsGroup = document.getElementById('lungsGroup');
-    const diaphragmPath = document.getElementById('diaphragmPath');
-    const abdomenPath = document.getElementById('abdomenPath');
-    const glowDrg = document.getElementById('glow-drg');
-    const glowVrg = document.getElementById('glow-vrg');
-    const glowPneumo = document.getElementById('glow-pneumotaxic');
-    const glowChemo = document.getElementById('glow-chemo');
-    const stretchDot1 = document.getElementById('stretchDot1');
-    const stretchDot2 = document.getElementById('stretchDot2');
-    const actionPotentialsLayer = document.getElementById('actionPotentialsLayer');
-
-    // Canvas Oscilloscope
-    const chartCanvas = document.getElementById('rampChartCanvas');
-    const ctx = chartCanvas.getContext('2d');
-
-    // 4. Tính toán các tham số sinh lý từ thanh trượt
-    function computePhysiologyParams() {
-      // Ảnh hưởng hóa học từ PaCO2 (chuẩn 40 mmHg -> hệ số 1.0)
-      const co2Drive = Math.max(0.3, 1 + (state.paco2 - 40) * 0.032);
-
-      // Ảnh hưởng thiếu O2 ngoại biên (bật mạnh khi PaO2 < 65 mmHg)
-      let o2Drive = 0;
-      if (state.pao2 < 75) {
-        o2Drive = Math.pow((75 - state.pao2) / 45, 1.7) * 0.9;
-      }
-
-      // Ảnh hưởng vận động gắng sức (0 - 1)
-      const exNorm = state.exercise / 100;
-
-      // Tốc độ tăng của dốc hít vào (Ramp slope)
-      // Bình thường: mất ~2.0s để đạt ngưỡng 1.0 (tương ứng 0.5 Lít)
-      const rampSlope = 0.5 * co2Drive * (1 + exNorm * 1.45 + o2Drive * 0.8);
-
-      // Thời gian hít vào tối đa do Pneumotaxic Center quyết định (switch-off point)
-      // Pneumotaxic = 50% -> ~2.0s; 100% -> ~0.55s; 10% -> ~5.2s
-      let maxInspDuration;
-      if (state.pneumotaxic >= 50) {
-        maxInspDuration = 2.0 - ((state.pneumotaxic - 50) / 50) * 1.45;
-      } else {
-        maxInspDuration = 2.0 + ((50 - state.pneumotaxic) / 40) * 3.2;
-      }
-
-      // Thời gian thở ra thụ động / chủ động (tỉ lệ ~1.5 lần hít vào khi nghỉ, rút ngắn khi gắng sức)
-      const expDuration = Math.max(0.65, maxInspDuration * (1.5 - exNorm * 0.65) / Math.pow(co2Drive, 0.35));
-
-      // Mức độ kích hoạt VRG (tràn xung khi drive tổng vượt ngưỡng bình thường)
-      const totalDrive = co2Drive + exNorm * 1.5 + o2Drive;
-      const vrgLevel = Math.min(1, Math.max(0, (totalDrive - 1.15) / 1.35));
-
-      return {
-        co2Drive,
-        o2Drive,
-        exNorm,
-        rampSlope,
-        maxInspDuration,
-        expDuration,
-        vrgLevel
-      };
-    }
-
-    // 5. Cập nhật giao diện nhãn thông số
-    function updateSliderLabels() {
-      // Pneumotaxic
-      let pDesc = "Bình thường";
-      if (state.pneumotaxic >= 75) pDesc = "Mạnh (Ngắt sớm)";
-      else if (state.pneumotaxic <= 25) pDesc = "Yếu (Hít kéo dài)";
-      pneumoValText.textContent = `${state.pneumotaxic}% (${pDesc})`;
-
-      // Exercise
-      let eDesc = "Nghỉ ngơi";
-      if (state.exercise >= 65) eDesc = "Gắng sức nặng";
-      else if (state.exercise >= 20) eDesc = "Vận động vừa";
-      exerciseValText.textContent = `${state.exercise}% (${eDesc})`;
-
-      // PaCO2 & ước tính pH
-      const estPh = (7.40 - (state.paco2 - 40) * 0.008).toFixed(2);
-      paco2ValText.textContent = `${state.paco2} mmHg (pH ~${estPh})`;
-
-      // PaO2
-      let oDesc = "";
-      if (state.pao2 < 60) oDesc = " (Kích thích thể cảnh!)";
-      pao2ValText.textContent = `${state.pao2} mmHg${oDesc}`;
-
-      // Peripheral chemoreceptor status box
-      if (state.pao2 < 65) {
-        periphStatusText.textContent = `PaO₂: ${state.pao2} mmHg → Xung thể cảnh TĂNG MẠNH!`;
-        periphStatusText.setAttribute("fill", "#fbbf24");
-      } else if (state.paco2 > 48) {
-        periphStatusText.textContent = `PaCO₂ cao (${state.paco2}) → Đáp ứng nhanh bổ trợ`;
-        periphStatusText.setAttribute("fill", "#fcd34d");
-      } else {
-        periphStatusText.textContent = `PaO₂: ${state.pao2} mmHg (Tín hiệu nền thấp)`;
-        periphStatusText.setAttribute("fill", "#94a3b8");
-      }
-    }
-
-    // 6. Hệ thống hạt xung thần kinh (Action Potential Particles)
-    const PATH_CONFIGS = {
-      pneumoDrg: { id: 'path-pneumo-drg', color: '#fb7185', r: 3.8, speed: 1.5 },
-      chemoDrg:  { id: 'path-chemo-drg',  color: '#34d399', r: 3.5, speed: 1.2 },
-      drgVrg:    { id: 'path-drg-vrg',    color: '#38bdf8', r: 3.5, speed: 1.6 },
-      drgInsp:   { id: 'path-drg-insp',   color: '#38bdf8', r: 4.2, speed: 1.35 },
-      vrgExp:    { id: 'path-vrg-exp',    color: '#c084fc', r: 4.0, speed: 1.35 },
-      vagusLung: { id: 'path-vagus-lung', color: '#fbbf24', r: 4.0, speed: 1.6 },
-      periphChemo:{ id: 'path-chemo-periph', color: '#f59e0b', r: 3.6, speed: 1.3 }
-    };
-
-    function spawnParticle(key, dt, frequencyHz) {
-      if (frequencyHz <= 0.1) return;
-      state.particleSpawnTimers[key] = (state.particleSpawnTimers[key] || 0) + dt * frequencyHz;
-      if (state.particleSpawnTimers[key] >= 1) {
-        state.particleSpawnTimers[key] -= 1;
-        const cfg = PATH_CONFIGS[key];
-        const pathEl = document.getElementById(cfg.id);
-        if (!pathEl) return;
-        const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-        circle.setAttribute("r", cfg.r);
-        circle.setAttribute("fill", cfg.color);
-        circle.setAttribute("filter", "url(#glowSky)");
-        actionPotentialsLayer.appendChild(circle);
-
-        state.particles.push({
-          el: circle,
-          pathEl,
-          totalLen: pathEl.getTotalLength(),
-          progress: 0,
-          speed: cfg.speed
-        });
-      }
-    }
-
-    function updateParticles(dt) {
-      for (let i = state.particles.length - 1; i >= 0; i--) {
-        const p = state.particles[i];
-        p.progress += dt * p.speed;
-        if (p.progress >= 1) {
-          p.el.remove();
-          state.particles.splice(i, 1);
-        } else {
-          const pt = p.pathEl.getPointAtLength(p.progress * p.totalLen);
-          p.el.setAttribute("cx", pt.x);
-          p.el.setAttribute("cy", pt.y);
-        }
-      }
-    }
-
-    // 7. Cập nhật bước mô phỏng vật lý & sinh lý
-    let measuredCycleDuration = 5.0;
-    let lastCycleTimestamp = 0;
-
-    function stepSimulation(dt) {
-      const params = computePhysiologyParams();
-      state.time += dt;
-      state.cycleTime += dt;
-
-      if (state.phase === 'INSPIRATION') {
-        // Tín hiệu ramp tăng tuyến tính theo thời gian
-        state.rampSignal += params.rampSlope * dt;
-        // Thể tích phổi tăng theo tích phân / đáp ứng cơ học của tín hiệu ramp (1.0 ramp ~ 0.5 Lít)
-        const targetVol = state.rampSignal * 0.52;
-        state.lungVolume += (targetVol - state.lungVolume) * Math.min(1, dt * 10);
-        state.expiratoryActivity = Math.max(0, state.expiratoryActivity - dt * 5);
-
-        // Kiểm tra điều kiện ngắt pha hít vào (Switch-off):
-        // 1. Hết thời gian giới hạn của Pneumotaxic Center
-        // 2. Phản xạ căng phổi Hering-Breuer khi thể tích > 1.5 Lít
-        const hbOverstretch = state.heringBreuer && state.lungVolume >= 1.5;
-        if (state.cycleTime >= params.maxInspDuration || hbOverstretch) {
-          state.hbTriggered = hbOverstretch;
-          // Bắn loạt xung ức chế từ Pneumotaxic hoặc Dây X
-          if (hbOverstretch) {
-            spawnParticle('vagusLung', 1, 3);
-          } else {
-            spawnParticle('pneumoDrg', 1, 2.5);
-          }
-          // Chuyển sang pha thở ra
-          state.phase = 'EXPIRATION';
-          state.cycleTime = 0;
-          state.rampSignal = 0; // Ngắt đột ngột xung DRG
-        }
-      } else {
-        // Pha THỞ RA (EXPIRATION)
-        state.rampSignal = 0;
-        // Nếu VRG được huy động (thở ra gắng sức), phổi xẹp nhanh hơn và cơ bụng co
-        state.expiratoryActivity = params.vrgLevel * Math.sin(Math.min(1, state.cycleTime / params.expDuration) * Math.PI);
-        const recoilRate = 2.4 + params.vrgLevel * 2.8;
-        state.lungVolume = Math.max(0, state.lungVolume - state.lungVolume * recoilRate * dt - 0.05 * dt);
-
-        if (state.cycleTime >= params.expDuration) {
-          // Đo chu kỳ hoàn chỉnh để tính tần số thở (breaths/min)
-          if (lastCycleTimestamp > 0) {
-            const rawCycle = state.time - lastCycleTimestamp;
-            measuredCycleDuration = measuredCycleDuration * 0.6 + rawCycle * 0.4;
-          }
-          lastCycleTimestamp = state.time;
-
-          state.phase = 'INSPIRATION';
-          state.cycleTime = 0;
-          state.hbTriggered = false;
-        }
-      }
-
-      // Lưu dữ liệu vào oscilloscope
-      state.history.push({
-        ramp: state.rampSignal,
-        volume: state.lungVolume,
-        exp: state.expiratoryActivity
+    document.querySelectorAll('button.preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('button.preset').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const p = presets[btn.dataset.preset];
+        sAc.value = p.ac;
+        sPneumo.value = p.pneumo;
+        sDrive.value = p.drive;
+        sVrg.value = p.vrg;
       });
-      if (state.history.length > state.maxHistoryPoints) {
-        state.history.shift();
-      }
+    });
 
-      // Tạo hạt xung thần kinh theo hoạt động từng vùng
-      // 1. DRG -> Cơ hoành (tỉ lệ thuận với độ cao tín hiệu Ramp)
-      if (state.phase === 'INSPIRATION') {
-        spawnParticle('drgInsp', dt, 2 + state.rampSignal * 7);
-        if (params.vrgLevel > 0.1) {
-          spawnParticle('drgVrg', dt, params.vrgLevel * 5);
-        }
-      }
-      // 2. VRG -> Cơ thành bụng (khi thở ra gắng sức)
-      if (state.phase === 'EXPIRATION' && state.expiratoryActivity > 0.12) {
-        spawnParticle('vrgExp', dt, state.expiratoryActivity * 8);
-      }
-      // 3. Pneumotaxic -> DRG (tăng tần số khi gần điểm switch-off)
-      const pneumoFreq = (state.pneumotaxic / 100) * (state.phase === 'INSPIRATION' ? 3.5 : 1.0);
-      spawnParticle('pneumoDrg', dt, pneumoFreq);
+    function computeParams() {
+      const ac = Number(sAc.value) / 100;
+      const pneumo = Number(sPneumo.value) / 100;
+      const drive = Number(sDrive.value) / 100;
+      const vrg = Number(sVrg.value) / 100;
 
-      // 4. Vùng nhạy cảm hóa học -> DRG (khi PaCO2 > 40)
-      if (state.paco2 > 41) {
-        spawnParticle('chemoDrg', dt, (state.paco2 - 40) * 0.22);
-      }
-      // 5. Hóa thụ thể ngoại biên -> DRG (khi PaO2 < 70)
-      if (state.pao2 < 70) {
-        spawnParticle('periphChemo', dt, (70 - state.pao2) * 0.18);
-      }
-      // 6. Thụ thể căng phổi -> DRG (khi phổi nở lớn > 0.9L)
-      if (state.lungVolume > 0.9 && state.heringBreuer) {
-        spawnParticle('vagusLung', dt, (state.lungVolume - 0.8) * 6);
-      }
+      document.getElementById('vAc').textContent = `${Math.round(ac * 100)}%`;
+      document.getElementById('vPneumo').textContent = `${Math.round(pneumo * 100)}%`;
+      document.getElementById('vDrive').textContent = `${Math.round(drive * 100)}%`;
+      document.getElementById('vVrg').textContent = `${Math.round(vrg * 100)}%`;
 
-      updateParticles(dt);
-      updateVisuals(params);
+      // AC kéo dài pha hít vào; Pneumotaxic rút ngắn pha hít vào
+      const netProlong = Math.max(0.15, 1.0 + ac * 1.4 - pneumo * 0.7);
+      const ti = Number((1.6 * netProlong / (0.7 + drive * 0.45)).toFixed(2));
+      const te = Number(Math.max(0.8, (3.2 - vrg * 1.2 + ac * 0.4) / (0.8 + pneumo * 0.5)).toFixed(2));
+      const period = ti + te;
+      const rate = Math.round(60 / period);
+      const vt = Number(Math.min(2.2, Math.max(0.25, (0.35 + drive * 0.65) * (0.65 + ac * 0.75))).toFixed(2));
+
+      document.getElementById('mTi').textContent = `${ti.toFixed(1)} s`;
+      document.getElementById('mTe').textContent = `${te.toFixed(1)} s`;
+      document.getElementById('mRate').textContent = `${rate} lần/phút`;
+      document.getElementById('mVt').textContent = `${vt.toFixed(2)} L`;
+
+      return { ac, pneumo, drive, vrg, ti, te, period, vt };
     }
 
-    // 8. Cập nhật hiệu ứng hình ảnh trên SVG & Header
-    function updateVisuals(params) {
-      // Scale phổi theo lungVolume (0L -> scale 0.92, 1.5L -> scale 1.24)
-      const scaleX = 0.92 + Math.min(0.36, state.lungVolume * 0.21);
-      const scaleY = 0.92 + Math.min(0.38, state.lungVolume * 0.23);
-      lungsGroup.setAttribute("transform", `translate(110, 115) scale(${scaleX.toFixed(3)}, ${scaleY.toFixed(3)})`);
+    const cCirc = document.getElementById('circuitCanvas');
+    const ctxCirc = cCirc.getContext('2d');
+    const cScope = document.getElementById('scopeCanvas');
+    const ctxScope = cScope.getContext('2d');
 
-      // Cơ hoành hạ phẳng khi hít vào, nâng vòm khi thở ra
-      const domeY = 162 + Math.min(34, state.lungVolume * 22);
-      diaphragmPath.setAttribute("d", `M 24 195 Q 110 ${domeY.toFixed(1)} 196 195`);
-      diaphragmPath.setAttribute("stroke-width", state.phase === 'INSPIRATION' ? "5.5" : "3.5");
+    const history = [];
+    let simTime = 0;
 
-      // Cơ thành bụng co vào khi thở ra gắng sức
-      const abdOffset = state.expiratoryActivity * 14;
-      abdomenPath.setAttribute("d", `M 38 228 Q 110 ${(236 - abdOffset).toFixed(1)} 182 228`);
-      abdomenPath.setAttribute("opacity", (0.25 + state.expiratoryActivity * 0.75).toFixed(2));
-
-      // Phát sáng các trung tâm thần kinh
-      glowDrg.setAttribute("opacity", state.phase === 'INSPIRATION' ? Math.min(1, 0.35 + state.rampSignal * 0.5).toFixed(2) : "0.12");
-      glowVrg.setAttribute("opacity", (0.12 + Math.max(state.expiratoryActivity, params.vrgLevel * 0.4) * 0.85).toFixed(2));
-      glowPneumo.setAttribute("opacity", (0.2 + (state.pneumotaxic / 100) * 0.75).toFixed(2));
-      glowChemo.setAttribute("opacity", state.paco2 > 42 ? Math.min(1, 0.25 + (state.paco2 - 40) / 40).toFixed(2) : "0.15");
-
-      // Thụ thể căng phổi sáng lên khi V_T lớn
-      const stretchR = 4 + Math.min(4.5, state.lungVolume * 2.5);
-      stretchDot1.setAttribute("r", stretchR.toFixed(1));
-      stretchDot2.setAttribute("r", stretchR.toFixed(1));
-
-      // Cập nhật số liệu trên Header
-      const rr = (60 / measuredCycleDuration).toFixed(1);
-      rrDisplay.textContent = rr;
-
-      // Tìm V_T đỉnh gần nhất trong history
-      let peakVol = 0;
-      for (let i = Math.max(0, state.history.length - 180); i < state.history.length; i++) {
-        if (state.history[i].volume > peakVol) peakVol = state.history[i].volume;
-      }
-      tvDisplay.textContent = Math.round(Math.max(peakVol, state.lungVolume) * 1000);
-
-      if (state.phase === 'INSPIRATION') {
-        phaseBadge.textContent = "Hít vào (DRG Ramp tăng)";
-        phaseBadge.className = "ml-1 font-semibold text-sky-400";
-      } else if (state.hbTriggered) {
-        phaseBadge.textContent = "Thở ra (Ngắt bởi Hering-Breuer!)";
-        phaseBadge.className = "ml-1 font-semibold text-amber-400";
-      } else if (state.expiratoryActivity > 0.2) {
-        phaseBadge.textContent = "Thở ra gắng sức (VRG hoạt động)";
-        phaseBadge.className = "ml-1 font-semibold text-purple-400";
-      } else {
-        phaseBadge.textContent = "Thở ra thụ động (DRG ngắt)";
-        phaseBadge.className = "ml-1 font-semibold text-emerald-400";
-      }
-    }
-
-    // 9. Vẽ đồ thị Dao Động Ký (Oscilloscope)
-    function renderOscilloscope() {
-      const dpr = window.devicePixelRatio || 1;
-      const rect = chartCanvas.getBoundingClientRect();
-      if (chartCanvas.width !== rect.width * dpr || chartCanvas.height !== rect.height * dpr) {
-        chartCanvas.width = rect.width * dpr;
-        chartCanvas.height = rect.height * dpr;
-      }
+    function drawNode(ctx, x, y, w, h, title, sub, color, activeGlow) {
       ctx.save();
-      ctx.scale(dpr, dpr);
-
-      const w = rect.width;
-      const h = rect.height;
-      ctx.clearRect(0, 0, w, h);
-
-      // Lưới nền
-      ctx.strokeStyle = "#1e293b";
-      ctx.lineWidth = 1;
-      const midY = h * 0.5;
+      ctx.fillStyle = '#111827';
+      ctx.strokeStyle = color;
+      ctx.lineWidth = activeGlow ? 3 : 1.8;
       ctx.beginPath();
-      ctx.moveTo(0, midY);
-      ctx.lineTo(w, midY);
+      ctx.roundRect(x, y, w, h, 10);
+      ctx.fill();
       ctx.stroke();
 
-      for (let x = 0; x < w; x += w / 6) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, h);
-        ctx.stroke();
-      }
-
-      // Đường ngưỡng Hering-Breuer (1.5 L) ở nửa dưới
-      const volBaseY = h - 16;
-      const volScale = (midY - 26) / 2.0; // Max 2.0 L
-      const hbLineY = volBaseY - 1.5 * volScale;
-      if (state.heringBreuer) {
-        ctx.save();
-        ctx.strokeStyle = "rgba(251, 113, 133, 0.55)";
-        ctx.setLineDash([5, 4]);
-        ctx.beginPath();
-        ctx.moveTo(0, hbLineY);
-        ctx.lineTo(w, hbLineY);
-        ctx.stroke();
-        ctx.fillStyle = "#fda4af";
-        ctx.font = "10px Inter, sans-serif";
-        ctx.fillText("1.5L (Hering-Breuer)", 8, hbLineY - 4);
-        ctx.restore();
-      }
-
-      // Nhãn trục
-      ctx.fillStyle = "#64748b";
-      ctx.font = "10px Inter, sans-serif";
-      ctx.fillText("Tín hiệu xung DRG (Ramp)", 8, 14);
-      ctx.fillText("Thể tích phổi (V_T)", 8, midY + 14);
-
-      const len = state.history.length;
-      const stepX = w / (len - 1);
-
-      // Vẽ đường 1: Tín hiệu DRG Ramp (Nửa trên: từ midY - 10 đi lên)
-      const rampBaseY = midY - 10;
-      const rampScale = (midY - 26) / 2.6;
-      ctx.beginPath();
-      ctx.strokeStyle = "#38bdf8";
-      ctx.lineWidth = 2.4;
-      for (let i = 0; i < len; i++) {
-        const x = i * stepX;
-        const y = rampBaseY - Math.min(2.5, state.history[i].ramp) * rampScale;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-
-      // Vẽ đường 2: Thể tích khí lưu thông (Nửa dưới: từ volBaseY đi lên)
-      ctx.beginPath();
-      ctx.strokeStyle = "#34d399";
-      ctx.lineWidth = 2.4;
-      for (let i = 0; i < len; i++) {
-        const x = i * stepX;
-        const y = volBaseY - Math.min(2.0, state.history[i].volume) * volScale;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-
-      // Vẽ đường 3 (mờ): Hoạt động VRG thở ra gắng sức
-      ctx.beginPath();
-      ctx.strokeStyle = "rgba(192, 132, 252, 0.7)";
-      ctx.lineWidth = 1.6;
-      for (let i = 0; i < len; i++) {
-        const x = i * stepX;
-        const y = rampBaseY - state.history[i].exp * (midY - 35);
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 13px system-ui, sans-serif';
+      ctx.fillText(title, x + 12, y + 22);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.fillText(sub, x + 12, y + 40);
       ctx.restore();
     }
 
-    // 10. Vòng lặp Animation chính
-    let lastFrameTime = performance.now();
-    function mainLoop(now) {
-      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
-      lastFrameTime = now;
+    function drawArrow(ctx, x1, y1, x2, y2, color, label) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
 
-      if (state.isRunning) {
-        stepSimulation(dt);
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - 8 * Math.cos(angle - 0.4), y2 - 8 * Math.sin(angle - 0.4));
+      ctx.lineTo(x2 - 8 * Math.cos(angle + 0.4), y2 - 8 * Math.sin(angle + 0.4));
+      ctx.closePath();
+      ctx.fill();
+
+      if (label) {
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '11px system-ui, sans-serif';
+        ctx.fillText(label, (x1 + x2) / 2 + 6, (y1 + y2) / 2 - 4);
       }
-      renderOscilloscope();
-      requestAnimationFrame(mainLoop);
+      ctx.restore();
     }
 
-    // 11. Xử lý sự kiện giao diện (Presets, Sliders, Click vào trung tâm)
-    function applyPreset(presetKey) {
-      state.activePreset = presetKey;
-      // Cập nhật style nút preset
-      document.querySelectorAll('.preset-btn').forEach(btn => {
-        if (btn.dataset.preset === presetKey) {
-          btn.className = "preset-btn text-left p-2.5 rounded-xl border border-sky-500/60 bg-sky-500/15 text-white transition cursor-pointer";
-        } else {
-          btn.className = "preset-btn text-left p-2.5 rounded-xl border border-slate-700/80 bg-slate-800/60 hover:bg-slate-800 text-slate-200 transition cursor-pointer";
-        }
+    function render(now) {
+      const p = computeParams();
+      simTime += 0.016;
+      const phaseTime = simTime % p.period;
+      const isInhaling = phaseTime < p.ti;
+      const rampNorm = isInhaling ? (phaseTime / p.ti) : 0;
+      const vtNow = isInhaling
+        ? p.vt * Math.sin((phaseTime / p.ti) * Math.PI * 0.5)
+        : p.vt * Math.cos(((phaseTime - p.ti) / p.te) * Math.PI * 0.5);
+
+      // Vẽ sơ đồ mạch thần kinh
+      ctxCirc.clearRect(0, 0, cCirc.width, cCirc.height);
+      ctxCirc.fillStyle = '#1e293b';
+      ctxCirc.fillRect(24, 16, 472, 168);
+      ctxCirc.fillStyle = '#94a3b8';
+      ctxCirc.font = 'bold 11px system-ui, sans-serif';
+      ctxCirc.fillText('CẦU NÃO (PONS)', 36, 34);
+
+      ctxCirc.fillStyle = '#172033';
+      ctxCirc.fillRect(24, 198, 472, 194);
+      ctxCirc.fillText('HÀNH NÃO (MEDULLA)', 36, 216);
+
+      drawNode(ctxCirc, 50, 48, 200, 52, 'Pneumotaxic Center', `Cường độ: ${Math.round(p.pneumo * 100)}%`, '#38bdf8', p.pneumo > 0.6);
+      drawNode(ctxCirc, 280, 112, 196, 54, 'Apneustic Center (AC)', `Hoạt tính: ${Math.round(p.ac * 100)}%`, '#f43f5e', p.ac > 0.5);
+      drawNode(ctxCirc, 50, 232, 215, 56, 'DRG (Nhân bó đơn độc)', isInhaling ? 'Đang phát xung Ramp hít vào' : 'Nghỉ / Thở ra thụ động', '#22c55e', isInhaling);
+      drawNode(ctxCirc, 285, 314, 190, 56, 'VRG (Hành não trước-bên)', p.vrg > 0.35 ? 'Hỗ trợ thở ra gắng sức' : 'Yên tĩnh khi thở thường', '#f97316', !isInhaling && p.vrg > 0.35);
+
+      drawArrow(ctxCirc, 250, 74, 378, 112, '#38bdf8', 'Ức chế AC');
+      drawArrow(ctxCirc, 378, 166, 175, 232, '#f43f5e', 'Kéo dài hít vào');
+      drawArrow(ctxCirc, 157, 288, 360, 314, '#f97316', 'Tràn xung khi tăng tải');
+
+      // Cập nhật dao động ký
+      history.push({ ramp: isInhaling ? rampNorm : 0, vt: Math.max(0, vtNow) });
+      if (history.length > 260) history.shift();
+
+      ctxScope.clearRect(0, 0, cScope.width, cScope.height);
+      const w = cScope.width - 60;
+      const h = cScope.height - 60;
+      const ox = 40;
+      const oy = 25;
+
+      // Đường ngưỡng Hering-Breuer ~ 1.5 L (giả lập thang 2.4 L)
+      const hbY = oy + h * (1 - 1.5 / 2.4);
+      ctxScope.save();
+      ctxScope.setLineDash([6, 6]);
+      ctxScope.strokeStyle = '#eab308';
+      ctxScope.beginPath();
+      ctxScope.moveTo(ox, hbY);
+      ctxScope.lineTo(ox + w, hbY);
+      ctxScope.stroke();
+      ctxScope.fillStyle = '#eab308';
+      ctxScope.font = '11px system-ui, sans-serif';
+      ctxScope.fillText('Hering-Breuer (~1.5 L)', ox + 8, hbY - 6);
+      ctxScope.restore();
+
+      // Trục
+      ctxScope.strokeStyle = '#334155';
+      ctxScope.beginPath();
+      ctxScope.moveTo(ox, oy);
+      ctxScope.lineTo(ox, oy + h);
+      ctxScope.lineTo(ox + w, oy + h);
+      ctxScope.stroke();
+
+      // Đường Ramp DRG + AC
+      ctxScope.strokeStyle = '#22c55e';
+      ctxScope.lineWidth = 2.2;
+      ctxScope.beginPath();
+      history.forEach((pt, idx) => {
+        const x = ox + (idx / 259) * w;
+        const y = oy + h - pt.ramp * (h * 0.75);
+        if (idx === 0) ctxScope.moveTo(x, y); else ctxScope.lineTo(x, y);
       });
+      ctxScope.stroke();
 
-      switch (presetKey) {
-        case 'normal':
-          state.pneumotaxic = 50;
-          state.exercise = 0;
-          state.paco2 = 40;
-          state.pao2 = 100;
-          state.heringBreuer = true;
-          selectCenterInfo('drg');
-          break;
-        case 'exercise':
-          state.pneumotaxic = 65;
-          state.exercise = 85;
-          state.paco2 = 42;
-          state.pao2 = 98;
-          state.heringBreuer = true;
-          selectCenterInfo('vrg');
-          break;
-        case 'strongPneumo':
-          state.pneumotaxic = 98;
-          state.exercise = 0;
-          state.paco2 = 40;
-          state.pao2 = 100;
-          state.heringBreuer = true;
-          selectCenterInfo('pneumotaxic');
-          break;
-        case 'weakPneumo':
-          state.pneumotaxic = 12;
-          state.exercise = 0;
-          state.paco2 = 40;
-          state.pao2 = 100;
-          state.heringBreuer = false; // Tắt Hering-Breuer để quan sát rõ hít vào kéo dài > 5s
-          selectCenterInfo('pneumotaxic');
-          break;
-        case 'hypercapnia':
-          state.pneumotaxic = 55;
-          state.exercise = 20;
-          state.paco2 = 68;
-          state.pao2 = 92;
-          state.heringBreuer = true;
-          selectCenterInfo('chemo');
-          break;
-        case 'heringBreuer':
-          state.pneumotaxic = 15;
-          state.exercise = 45;
-          state.paco2 = 58;
-          state.pao2 = 95;
-          state.heringBreuer = true;
-          selectCenterInfo('drg');
-          break;
-      }
-
-      // Đồng bộ giá trị sliders
-      pneumoSlider.value = state.pneumotaxic;
-      exerciseSlider.value = state.exercise;
-      paco2Slider.value = state.paco2;
-      pao2Slider.value = state.pao2;
-      hbToggle.checked = state.heringBreuer;
-      updateSliderLabels();
-    }
-
-    function selectCenterInfo(centerKey) {
-      const data = CENTER_DETAILS[centerKey];
-      if (!data) return;
-
-      const infoCard = document.getElementById('infoCard');
-      const infoBadge = document.getElementById('infoBadge');
-      const infoTitle = document.getElementById('infoTitle');
-      const infoContent = document.getElementById('infoContent');
-
-      infoCard.className = `bg-slate-900 border ${data.borderClass} rounded-2xl p-3.5 sm:p-4 shadow-xl flex-1 transition-colors`;
-      infoBadge.className = `px-2 py-0.5 rounded-md text-[11px] font-bold border ${data.badgeClass}`;
-      infoBadge.textContent = data.badge;
-      infoTitle.textContent = data.title;
-      infoContent.innerHTML = data.html;
-
-      document.querySelectorAll('[data-select-center]').forEach(btn => {
-        if (btn.dataset.selectCenter === centerKey) {
-          btn.className = "px-2 py-0.5 text-[10px] rounded bg-sky-600 text-white font-semibold cursor-pointer";
-        } else {
-          btn.className = "px-2 py-0.5 text-[10px] rounded bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer";
-        }
+      // Đường thể tích VT
+      ctxScope.strokeStyle = '#38bdf8';
+      ctxScope.lineWidth = 2.4;
+      ctxScope.beginPath();
+      history.forEach((pt, idx) => {
+        const x = ox + (idx / 259) * w;
+        const y = oy + h - (pt.vt / 2.4) * h;
+        if (idx === 0) ctxScope.moveTo(x, y); else ctxScope.lineTo(x, y);
       });
+      ctxScope.stroke();
+
+      requestAnimationFrame(render);
     }
 
-    // Event Listeners
-    document.querySelectorAll('.preset-btn').forEach(btn => {
-      btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
-    });
-
-    document.querySelectorAll('.center-node').forEach(node => {
-      node.addEventListener('click', () => selectCenterInfo(node.dataset.center));
-    });
-
-    document.querySelectorAll('[data-select-center]').forEach(btn => {
-      btn.addEventListener('click', () => selectCenterInfo(btn.dataset.selectCenter));
-    });
-
-    pneumoSlider.addEventListener('input', (e) => {
-      state.pneumotaxic = Number(e.target.value);
-      updateSliderLabels();
-    });
-
-    exerciseSlider.addEventListener('input', (e) => {
-      state.exercise = Number(e.target.value);
-      updateSliderLabels();
-    });
-
-    paco2Slider.addEventListener('input', (e) => {
-      state.paco2 = Number(e.target.value);
-      updateSliderLabels();
-    });
-
-    pao2Slider.addEventListener('input', (e) => {
-      state.pao2 = Number(e.target.value);
-      updateSliderLabels();
-    });
-
-    hbToggle.addEventListener('change', (e) => {
-      state.heringBreuer = e.target.checked;
-    });
-
-    togglePlayBtn.addEventListener('click', () => {
-      state.isRunning = !state.isRunning;
-      if (state.isRunning) {
-        pauseIcon.classList.remove('hidden');
-        playIcon.classList.add('hidden');
-        playBtnText.textContent = 'Tạm dừng';
-      } else {
-        pauseIcon.classList.add('hidden');
-        playIcon.classList.remove('hidden');
-        playBtnText.textContent = 'Tiếp tục';
-      }
-    });
-
-    resetBtn.addEventListener('click', () => {
-      applyPreset('normal');
-      state.phase = 'INSPIRATION';
-      state.cycleTime = 0;
-      state.rampSignal = 0;
-      state.lungVolume = 0;
-    });
-
-    // 12. Xuất file index.html, sao chép mã nguồn & hướng dẫn deploy GitHub + Netlify
-    const toastBanner = document.getElementById('toastBanner');
-    const toastMessage = document.getElementById('toastMessage');
-    const deployModal = document.getElementById('deployModal');
-    const deployGuideBtn = document.getElementById('deployGuideBtn');
-    const closeDeployModalBtn = document.getElementById('closeDeployModalBtn');
-    const downloadHtmlBtn = document.getElementById('downloadHtmlBtn');
-    const modalDownloadBtn = document.getElementById('modalDownloadBtn');
-    const copySourceBtn = document.getElementById('copySourceBtn');
-    const sourcePreviewArea = document.getElementById('sourcePreviewArea');
-
-    let toastTimeout = null;
-    function showToast(msg) {
-      toastMessage.textContent = msg;
-      toastBanner.classList.remove('hidden');
-      if (toastTimeout) clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => {
-        toastBanner.classList.add('hidden');
-      }, 3000);
-    }
-
-    function getStandaloneHtmlSource() {
-      try {
-        // Loại bỏ các hạt xung tạm thời trong DOM khi xuất file sạch
-        const clone = document.documentElement.cloneNode(true);
-        const particleLayer = clone.querySelector('#actionPotentialsLayer');
-        if (particleLayer) particleLayer.innerHTML = '';
-        const modalEl = clone.querySelector('#deployModal');
-        if (modalEl) modalEl.classList.add('hidden');
-        const toastEl = clone.querySelector('#toastBanner');
-        if (toastEl) toastEl.classList.add('hidden');
-        return '<!DOCTYPE html>\n' + clone.outerHTML;
-      } catch (err) {
-        return '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-      }
-    }
-
-    function downloadIndexHtml() {
-      try {
-        const htmlContent = getStandaloneHtmlSource();
-        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = 'index.html';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-        showToast('Đã tải xuống index.html sẵn sàng đưa lên GitHub!');
-      } catch (err) {
-        showToast('Không thể tải trực tiếp, hãy dùng nút Sao chép mã nguồn.');
-      }
-    }
-
-    function copySourceCode() {
-      const code = getStandaloneHtmlSource();
-      sourcePreviewArea.value = code;
-      sourcePreviewArea.select();
-      try {
-        const copied = document.execCommand('copy');
-        if (copied) {
-          showToast('Đã sao chép toàn bộ mã nguồn index.html vào clipboard!');
-          return;
-        }
-      } catch (e) {
-        // Fallback nếu execCommand không khả dụng
-      }
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(code).then(
-          () => showToast('Đã sao chép toàn bộ mã nguồn index.html!'),
-          () => showToast('Hãy nhấn Ctrl+C / Cmd+C trong ô mã nguồn để sao chép.')
-        );
-      } else {
-        showToast('Hãy nhấn Ctrl+C / Cmd+C trong ô mã nguồn để sao chép.');
-      }
-    }
-
-    function openDeployModal() {
-      sourcePreviewArea.value = getStandaloneHtmlSource();
-      deployModal.classList.remove('hidden');
-    }
-
-    function closeDeployModal() {
-      deployModal.classList.add('hidden');
-    }
-
-    downloadHtmlBtn.addEventListener('click', downloadIndexHtml);
-    modalDownloadBtn.addEventListener('click', downloadIndexHtml);
-    copySourceBtn.addEventListener('click', copySourceCode);
-    deployGuideBtn.addEventListener('click', openDeployModal);
-    closeDeployModalBtn.addEventListener('click', closeDeployModal);
-    deployModal.addEventListener('click', (e) => {
-      if (e.target === deployModal) closeDeployModal();
-    });
-
-    // Khởi chạy ứng dụng khi tải xong
-    window.onload = function () {
-      updateSliderLabels();
-      requestAnimationFrame(mainLoop);
-    };
+    requestAnimationFrame(render);
   </script>
-
-</body></html>
+</body>
+</html>
