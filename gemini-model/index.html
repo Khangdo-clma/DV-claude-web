@@ -3,273 +3,275 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Mô hình Điều hòa Hô hấp (DRG, VRG, Cầu não &amp; Apneustic Center)</title>
+  <title>Mô hình Điều hòa Hô hấp — DRG, VRG, Cầu não &amp; Apneustic Center</title>
   <style>
     :root {
-      --bg: #0b1120;
-      --panel: #111827;
-      --card: #1e293b;
-      --border: #334155;
-      --text: #f8fafc;
+      --bg: #070d19;
+      --panel: #0f172a;
+      --card: #162238;
+      --border: #283856;
+      --text: #f1f5f9;
       --muted: #94a3b8;
-      --accent: #38bdf8;
-      --inhale: #22c55e;
-      --exhale: #f97316;
-      --ac: #f43f5e;
-      --warn: #eab308;
+      --blue: #38bdf8;
+      --green: #22c55e;
+      --orange: #fb923c;
+      --rose: #fb7185;
+      --amber: #facc15;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, sans-serif;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.5;
+      line-height: 1.45;
     }
-    header {
-      padding: 16px 24px;
-      border-bottom: 1px solid var(--border);
-      background: #0f172a;
+    .topbar {
       display: flex;
       flex-wrap: wrap;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
       gap: 12px;
+      padding: 14px 20px;
+      background: #0b1324;
+      border-bottom: 1px solid var(--border);
     }
-    header h1 { margin: 0; font-size: 19px; color: var(--accent); }
-    header p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
-    .presets { display: flex; flex-wrap: wrap; gap: 8px; }
-    button.preset {
+    .topbar h1 { margin: 0; font-size: 18px; color: var(--blue); }
+    .topbar p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .scenarios { display: flex; flex-wrap: wrap; gap: 6px; }
+    .btn {
       background: var(--card);
       color: var(--text);
       border: 1px solid var(--border);
-      padding: 6px 12px;
-      border-radius: 8px;
-      cursor: pointer;
+      border-radius: 7px;
+      padding: 6px 11px;
       font-size: 12px;
+      cursor: pointer;
+      transition: 0.15s;
     }
-    button.preset:hover, button.preset.active {
-      border-color: var(--accent);
-      background: #172554;
+    .btn:hover, .btn.active {
+      border-color: var(--blue);
+      background: #1d3557;
+      color: #fff;
     }
-    main {
+    .grid {
       display: grid;
-      grid-template-columns: 320px 1fr 1fr;
-      gap: 16px;
-      padding: 16px 24px 28px;
+      grid-template-columns: 310px 1fr 1fr;
+      gap: 14px;
+      padding: 14px 20px 24px;
     }
-    @media (max-width: 1100px) {
-      main { grid-template-columns: 1fr; }
+    @media (max-width: 1120px) {
+      .grid { grid-template-columns: 1fr; }
     }
-    .box {
+    .panel {
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 16px;
+      padding: 14px;
     }
-    .box h2 {
-      margin: 0 0 12px;
-      font-size: 15px;
-      color: var(--accent);
-      border-bottom: 1px solid #1e293b;
-      padding-bottom: 8px;
+    .panel h2 {
+      margin: 0 0 10px;
+      font-size: 14px;
+      color: var(--blue);
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
     }
-    .ctrl { margin-bottom: 14px; }
-    .ctrl label {
+    .slider-row { margin-bottom: 12px; }
+    .slider-row label {
       display: flex;
       justify-content: space-between;
-      font-size: 13px;
+      font-size: 12.5px;
       margin-bottom: 4px;
     }
-    input[type="range"] { width: 100%; accent-color: var(--accent); }
-    .metrics {
+    input[type="range"] { width: 100%; accent-color: var(--blue); cursor: pointer; }
+    .stats {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 12px;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 10px;
     }
-    .metric {
+    .stat {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 10px;
+      padding: 8px 10px;
     }
-    .metric span { display: block; font-size: 11px; color: var(--muted); }
-    .metric strong { font-size: 16px; color: var(--text); }
+    .stat small { display: block; font-size: 11px; color: var(--muted); }
+    .stat strong { font-size: 15px; }
+    .info-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #132238;
+      border-left: 3px solid var(--rose);
+      font-size: 12.5px;
+      color: #e2e8f0;
+    }
     canvas {
       width: 100%;
-      background: #090e1a;
+      background: #060b14;
       border: 1px solid var(--border);
       border-radius: 10px;
       display: block;
-    }
-    .note {
-      margin-top: 12px;
-      padding: 12px;
-      border-radius: 8px;
-      background: #172033;
-      border-left: 3px solid var(--ac);
-      font-size: 13px;
-      color: #e2e8f0;
     }
     .legend {
       display: flex;
       flex-wrap: wrap;
       gap: 12px;
-      font-size: 12px;
-      color: var(--muted);
       margin-top: 8px;
+      font-size: 11.5px;
+      color: var(--muted);
     }
   </style>
 </head>
 <body>
-  <header>
+  <div class="topbar">
     <div>
-      <h1>Mô hình Điều hòa Hô hấp (Có tích hợp Apneustic Center)</h1>
-      <p>Mô phỏng tương tác Pneumotaxic Center, Apneustic Center (AC), DRG và VRG</p>
+      <h1>Mô hình Điều hòa Hô hấp (DRG, VRG, Cầu não &amp; Apneustic Center)</h1>
+      <p>Mô phỏng nhịp thở, xung Ramp hít vào, tác động ức chế cầu não lên AC và thể tích khí lưu thông</p>
     </div>
-    <div class="presets">
-      <button class="preset active" data-preset="normal">Thở bình thường</button>
-      <button class="preset" data-preset="ac_high">Tăng hoạt tính AC (giảm ức chế cầu não)</button>
-      <button class="preset" data-preset="exercise">Vận động (tăng DRG + VRG)</button>
-      <button class="preset" data-preset="strong_pneumo">Pneumotaxic mạnh (thở nhanh nông)</button>
+    <div class="scenarios">
+      <button class="btn active" data-sc="normal">Bình thường</button>
+      <button class="btn" data-sc="ac_dominant">Tăng hoạt tính AC (giảm ức chế cầu não)</button>
+      <button class="btn" data-sc="exercise">Vận động (tăng drive + VRG)</button>
+      <button class="btn" data-sc="tachypnea">Pneumotaxic mạnh (nhanh nông)</button>
     </div>
-  </header>
+  </div>
 
-  <main>
-    <section class="box">
-      <h2>Điều khiển thông số &amp; AC</h2>
-      <div class="ctrl">
-        <label><span>Cường độ Apneustic Center (AC)</span><span id="vAc">20%</span></label>
-        <input id="sAc" type="range" min="0" max="100" value="20" />
-      </div>
-      <div class="ctrl">
-        <label><span>Pneumotaxic Center (ức chế ngắt hít vào)</span><span id="vPneumo">50%</span></label>
-        <input id="sPneumo" type="range" min="5" max="100" value="50" />
-      </div>
-      <div class="ctrl">
-        <label><span>Tốc độ tăng xung dốc (Ramp rate / Vận động)</span><span id="vDrive">50%</span></label>
-        <input id="sDrive" type="range" min="10" max="100" value="50" />
-      </div>
-      <div class="ctrl">
-        <label><span>Huy động thở ra VRG</span><span id="vVrg">10%</span></label>
-        <input id="sVrg" type="range" min="0" max="100" value="10" />
+  <div class="grid">
+    <div class="panel">
+      <h2>Điều khiển thông số</h2>
+
+      <div class="slider-row">
+        <label><span>Apneustic Center (AC — kéo dài hít vào)</span><strong id="valAc">20%</strong></label>
+        <input id="slAc" type="range" min="0" max="100" value="20" />
       </div>
 
-      <div class="metrics">
-        <div class="metric"><span>Thời gian hít vào (Ti)</span><strong id="mTi">2.0 s</strong></div>
-        <div class="metric"><span>Thời gian thở ra (Te)</span><strong id="mTe">3.0 s</strong></div>
-        <div class="metric"><span>Nhịp thở (f)</span><strong id="mRate">12 lần/phút</strong></div>
-        <div class="metric"><span>Thể tích lưu thông (VT)</span><strong id="mVt">0.50 L</strong></div>
+      <div class="slider-row">
+        <label><span>Pneumotaxic Center (ức chế AC &amp; ngắt Ramp)</span><strong id="valPneumo">50%</strong></label>
+        <input id="slPneumo" type="range" min="5" max="100" value="50" />
       </div>
 
-      <div class="note" id="acExplain">
-        <strong>Vai trò Apneustic Center (AC):</strong> Khi lực ức chế từ trung tâm điều chỉnh nhịp cầu não giảm hoặc hoạt tính AC tăng cao, xung hít vào bị kéo dài hơn bình thường trước khi tắt, làm tăng độ sâu hít vào và giảm tần số thở.
+      <div class="slider-row">
+        <label><span>Tốc độ tăng xung dốc (Ramp / DRG)</span><strong id="valRamp">50%</strong></label>
+        <input id="slRamp" type="range" min="10" max="100" value="50" />
       </div>
-    </section>
 
-    <section class="box">
-      <h2>Sơ đồ mạch điều hòa Cầu não – Hành não</h2>
-      <canvas id="circuitCanvas" width="520" height="410"></canvas>
+      <div class="slider-row">
+        <label><span>Huy động thở ra VRG</span><strong id="valVrg">10%</strong></label>
+        <input id="slVrg" type="range" min="0" max="100" value="10" />
+      </div>
+
+      <div class="stats">
+        <div class="stat"><small>Thời gian hít vào (Ti)</small><strong id="outTi">2.0 s</strong></div>
+        <div class="stat"><small>Thời gian thở ra (Te)</small><strong id="outTe">3.0 s</strong></div>
+        <div class="stat"><small>Tần số thở (f)</small><strong id="outFreq">12 lần/phút</strong></div>
+        <div class="stat"><small>Thể tích lưu thông (VT)</small><strong id="outVt">0.50 L</strong></div>
+      </div>
+
+      <div class="info-box" id="acNote">
+        <strong>Tác động của Apneustic Center (AC):</strong> Bình thường Pneumotaxic ức chế bớt AC để ngắt dốc hít vào đúng lúc. Khi hoạt tính AC tăng (hoặc lực ức chế từ cầu não trên suy giảm), pha hít vào kéo dài hơn, làm tăng độ sâu hít vào và giảm nhịp thở.
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Sơ đồ điều hòa Cầu não – Hành não</h2>
+      <canvas id="netCanvas" width="540" height="420"></canvas>
       <div class="legend">
-        <span><strong style="color:#38bdf8">●</strong> Pneumotaxic (giới hạn hít vào)</span>
-        <span><strong style="color:#f43f5e">●</strong> Apneustic Center (AC)</span>
-        <span><strong style="color:#22c55e">●</strong> DRG (nhịp &amp; Ramp)</span>
-        <span><strong style="color:#f97316">●</strong> VRG (thở ra gắng sức)</span>
+        <span><strong style="color:#38bdf8">●</strong> Pneumotaxic</span>
+        <span><strong style="color:#fb7185">●</strong> Apneustic Center (AC)</span>
+        <span><strong style="color:#22c55e">●</strong> DRG</span>
+        <span><strong style="color:#fb923c">●</strong> VRG</span>
       </div>
-    </section>
+    </div>
 
-    <section class="box">
-      <h2>Dao động ký Ramp DRG &amp; Thể tích phổi (VT)</h2>
-      <canvas id="scopeCanvas" width="520" height="410"></canvas>
+    <div class="panel">
+      <h2>Dao động ký Ramp DRG &amp; Thể tích (VT)</h2>
+      <canvas id="waveCanvas" width="540" height="420"></canvas>
       <div class="legend">
-        <span><strong style="color:#22c55e">—</strong> Xung dốc hít vào (DRG + AC)</span>
-        <span><strong style="color:#38bdf8">—</strong> Thể tích khí lưu thông VT (L)</span>
-        <span><strong style="color:#eab308">---</strong> Ngưỡng Hering-Breuer (~1.5 L)</span>
+        <span><strong style="color:#22c55e">—</strong> Xung Ramp hít vào</span>
+        <span><strong style="color:#38bdf8">—</strong> Thể tích VT (L)</span>
+        <span><strong style="color:#facc15">--</strong> Ngưỡng Hering-Breuer (~1.5 L)</span>
       </div>
-    </section>
-  </main>
+    </div>
+  </div>
 
   <script>
-    const sAc = document.getElementById('sAc');
-    const sPneumo = document.getElementById('sPneumo');
-    const sDrive = document.getElementById('sDrive');
-    const sVrg = document.getElementById('sVrg');
+    const slAc = document.getElementById('slAc');
+    const slPneumo = document.getElementById('slPneumo');
+    const slRamp = document.getElementById('slRamp');
+    const slVrg = document.getElementById('slVrg');
 
     const presets = {
-      normal: { ac: 20, pneumo: 50, drive: 50, vrg: 10 },
-      ac_high: { ac: 88, pneumo: 18, drive: 55, vrg: 15 },
-      exercise: { ac: 25, pneumo: 75, drive: 92, vrg: 80 },
-      strong_pneumo: { ac: 10, pneumo: 92, drive: 65, vrg: 25 }
+      normal: { ac: 20, pneumo: 50, ramp: 50, vrg: 10 },
+      ac_dominant: { ac: 90, pneumo: 15, ramp: 55, vrg: 15 },
+      exercise: { ac: 25, pneumo: 75, ramp: 92, vrg: 80 },
+      tachypnea: { ac: 10, pneumo: 92, ramp: 65, vrg: 25 }
     };
 
-    document.querySelectorAll('button.preset').forEach(btn => {
+    document.querySelectorAll('.btn[data-sc]').forEach(btn => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('button.preset').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.btn[data-sc]').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
-        const p = presets[btn.dataset.preset];
-        sAc.value = p.ac;
-        sPneumo.value = p.pneumo;
-        sDrive.value = p.drive;
-        sVrg.value = p.vrg;
+        const sc = presets[btn.dataset.sc];
+        slAc.value = sc.ac;
+        slPneumo.value = sc.pneumo;
+        slRamp.value = sc.ramp;
+        slVrg.value = sc.vrg;
       });
     });
 
-    function computeParams() {
-      const ac = Number(sAc.value) / 100;
-      const pneumo = Number(sPneumo.value) / 100;
-      const drive = Number(sDrive.value) / 100;
-      const vrg = Number(sVrg.value) / 100;
+    function readState() {
+      const ac = +slAc.value / 100;
+      const pneumo = +slPneumo.value / 100;
+      const ramp = +slRamp.value / 100;
+      const vrg = +slVrg.value / 100;
 
-      document.getElementById('vAc').textContent = `${Math.round(ac * 100)}%`;
-      document.getElementById('vPneumo').textContent = `${Math.round(pneumo * 100)}%`;
-      document.getElementById('vDrive').textContent = `${Math.round(drive * 100)}%`;
-      document.getElementById('vVrg').textContent = `${Math.round(vrg * 100)}%`;
+      document.getElementById('valAc').textContent = Math.round(ac * 100) + '%';
+      document.getElementById('valPneumo').textContent = Math.round(pneumo * 100) + '%';
+      document.getElementById('valRamp').textContent = Math.round(ramp * 100) + '%';
+      document.getElementById('valVrg').textContent = Math.round(vrg * 100) + '%';
 
-      // AC kéo dài pha hít vào; Pneumotaxic rút ngắn pha hít vào
-      const netProlong = Math.max(0.15, 1.0 + ac * 1.4 - pneumo * 0.7);
-      const ti = Number((1.6 * netProlong / (0.7 + drive * 0.45)).toFixed(2));
-      const te = Number(Math.max(0.8, (3.2 - vrg * 1.2 + ac * 0.4) / (0.8 + pneumo * 0.5)).toFixed(2));
+      const acEffect = Math.max(0.15, 1 + ac * 1.45 - pneumo * 0.7);
+      const ti = Math.max(0.45, Number((1.65 * acEffect / (0.7 + ramp * 0.45)).toFixed(2)));
+      const te = Math.max(0.75, Number(((3.1 - vrg * 1.15 + ac * 0.45) / (0.8 + pneumo * 0.5)).toFixed(2)));
       const period = ti + te;
-      const rate = Math.round(60 / period);
-      const vt = Number(Math.min(2.2, Math.max(0.25, (0.35 + drive * 0.65) * (0.65 + ac * 0.75))).toFixed(2));
+      const freq = Math.max(3, Math.min(45, Math.round(60 / period)));
+      const vt = Math.min(2.2, Math.max(0.25, Number(((0.35 + ramp * 0.65) * (0.65 + ac * 0.75)).toFixed(2))));
 
-      document.getElementById('mTi').textContent = `${ti.toFixed(1)} s`;
-      document.getElementById('mTe').textContent = `${te.toFixed(1)} s`;
-      document.getElementById('mRate').textContent = `${rate} lần/phút`;
-      document.getElementById('mVt').textContent = `${vt.toFixed(2)} L`;
+      document.getElementById('outTi').textContent = ti.toFixed(1) + ' s';
+      document.getElementById('outTe').textContent = te.toFixed(1) + ' s';
+      document.getElementById('outFreq').textContent = freq + ' lần/phút';
+      document.getElementById('outVt').textContent = vt.toFixed(2) + ' L';
 
-      return { ac, pneumo, drive, vrg, ti, te, period, vt };
+      return { ac, pneumo, ramp, vrg, ti, te, period, vt };
     }
 
-    const cCirc = document.getElementById('circuitCanvas');
-    const ctxCirc = cCirc.getContext('2d');
-    const cScope = document.getElementById('scopeCanvas');
-    const ctxScope = cScope.getContext('2d');
+    const netCtx = document.getElementById('netCanvas').getContext('2d');
+    const waveCtx = document.getElementById('waveCanvas').getContext('2d');
+    const trail = [];
+    let t = 0;
 
-    const history = [];
-    let simTime = 0;
-
-    function drawNode(ctx, x, y, w, h, title, sub, color, activeGlow) {
+    function box(ctx, x, y, w, h, title, desc, stroke, highlight) {
       ctx.save();
-      ctx.fillStyle = '#111827';
-      ctx.strokeStyle = color;
-      ctx.lineWidth = activeGlow ? 3 : 1.8;
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = highlight ? 3 : 1.6;
       ctx.beginPath();
-      ctx.roundRect(x, y, w, h, 10);
+      ctx.roundRect(x, y, w, h, 9);
       ctx.fill();
       ctx.stroke();
 
       ctx.fillStyle = '#f8fafc';
-      ctx.font = 'bold 13px system-ui, sans-serif';
-      ctx.fillText(title, x + 12, y + 22);
+      ctx.font = 'bold 12.5px system-ui, sans-serif';
+      ctx.fillText(title, x + 12, y + 21);
       ctx.fillStyle = '#94a3b8';
       ctx.font = '11px system-ui, sans-serif';
-      ctx.fillText(sub, x + 12, y + 40);
+      ctx.fillText(desc, x + 12, y + 38);
       ctx.restore();
     }
 
-    function drawArrow(ctx, x1, y1, x2, y2, color, label) {
+    function link(ctx, x1, y1, x2, y2, color, label) {
       ctx.save();
       ctx.strokeStyle = color;
       ctx.lineWidth = 2;
@@ -278,112 +280,70 @@
       ctx.lineTo(x2, y2);
       ctx.stroke();
 
-      const angle = Math.atan2(y2 - y1, x2 - x1);
+      const ang = Math.atan2(y2 - y1, x2 - x1);
       ctx.fillStyle = color;
       ctx.beginPath();
       ctx.moveTo(x2, y2);
-      ctx.lineTo(x2 - 8 * Math.cos(angle - 0.4), y2 - 8 * Math.sin(angle - 0.4));
-      ctx.lineTo(x2 - 8 * Math.cos(angle + 0.4), y2 - 8 * Math.sin(angle + 0.4));
+      ctx.lineTo(x2 - 8 * Math.cos(ang - 0.38), y2 - 8 * Math.sin(ang - 0.38));
+      ctx.lineTo(x2 - 8 * Math.cos(ang + 0.38), y2 - 8 * Math.sin(ang + 0.38));
       ctx.closePath();
       ctx.fill();
 
       if (label) {
         ctx.fillStyle = '#cbd5e1';
-        ctx.font = '11px system-ui, sans-serif';
+        ctx.font = '10.5px system-ui, sans-serif';
         ctx.fillText(label, (x1 + x2) / 2 + 6, (y1 + y2) / 2 - 4);
       }
       ctx.restore();
     }
 
-    function render(now) {
-      const p = computeParams();
-      simTime += 0.016;
-      const phaseTime = simTime % p.period;
-      const isInhaling = phaseTime < p.ti;
-      const rampNorm = isInhaling ? (phaseTime / p.ti) : 0;
-      const vtNow = isInhaling
-        ? p.vt * Math.sin((phaseTime / p.ti) * Math.PI * 0.5)
-        : p.vt * Math.cos(((phaseTime - p.ti) / p.te) * Math.PI * 0.5);
+    function loop() {
+      const s = readState();
+      t += 0.016;
+      const cyc = t % s.period;
+      const inhaling = cyc < s.ti;
+      const rampVal = inhaling ? (cyc / s.ti) : 0;
+      const vtVal = inhaling
+        ? s.vt * Math.sin((cyc / s.ti) * Math.PI * 0.5)
+        : s.vt * Math.cos(((cyc - s.ti) / s.te) * Math.PI * 0.5);
 
-      // Vẽ sơ đồ mạch thần kinh
-      ctxCirc.clearRect(0, 0, cCirc.width, cCirc.height);
-      ctxCirc.fillStyle = '#1e293b';
-      ctxCirc.fillRect(24, 16, 472, 168);
-      ctxCirc.fillStyle = '#94a3b8';
-      ctxCirc.font = 'bold 11px system-ui, sans-serif';
-      ctxCirc.fillText('CẦU NÃO (PONS)', 36, 34);
+      netCtx.clearRect(0, 0, 540, 420);
+      netCtx.fillStyle = '#132036';
+      netCtx.fillRect(20, 16, 500, 174);
+      netCtx.fillStyle = '#94a3b8';
+      netCtx.font = 'bold 11px system-ui, sans-serif';
+      netCtx.fillText('CẦU NÃO (PONS)', 32, 34);
 
-      ctxCirc.fillStyle = '#172033';
-      ctxCirc.fillRect(24, 198, 472, 194);
-      ctxCirc.fillText('HÀNH NÃO (MEDULLA)', 36, 216);
+      netCtx.fillStyle = '#101b2e';
+      netCtx.fillRect(20, 204, 500, 196);
+      netCtx.fillText('HÀNH NÃO (MEDULLA)', 32, 222);
 
-      drawNode(ctxCirc, 50, 48, 200, 52, 'Pneumotaxic Center', `Cường độ: ${Math.round(p.pneumo * 100)}%`, '#38bdf8', p.pneumo > 0.6);
-      drawNode(ctxCirc, 280, 112, 196, 54, 'Apneustic Center (AC)', `Hoạt tính: ${Math.round(p.ac * 100)}%`, '#f43f5e', p.ac > 0.5);
-      drawNode(ctxCirc, 50, 232, 215, 56, 'DRG (Nhân bó đơn độc)', isInhaling ? 'Đang phát xung Ramp hít vào' : 'Nghỉ / Thở ra thụ động', '#22c55e', isInhaling);
-      drawNode(ctxCirc, 285, 314, 190, 56, 'VRG (Hành não trước-bên)', p.vrg > 0.35 ? 'Hỗ trợ thở ra gắng sức' : 'Yên tĩnh khi thở thường', '#f97316', !isInhaling && p.vrg > 0.35);
+      box(netCtx, 42, 48, 210, 50, 'Pneumotaxic Center', `Hoạt tính: ${Math.round(s.pneumo * 100)}%`, '#38bdf8', s.pneumo > 0.65);
+      box(netCtx, 290, 118, 210, 52, 'Apneustic Center (AC)', `Hoạt tính: ${Math.round(s.ac * 100)}%`, '#fb7185', s.ac > 0.55);
+      box(netCtx, 42, 240, 220, 54, 'DRG (Nhân bó đơn độc)', inhaling ? 'Phát xung Ramp hít vào' : 'Ngắt xung / Thở ra', '#22c55e', inhaling);
+      box(netCtx, 290, 322, 210, 54, 'VRG (Hành não trước-bên)', s.vrg > 0.35 ? 'Tăng thở ra gắng sức' : 'Nghỉ khi thở thường', '#fb923c', !inhaling && s.vrg > 0.35);
 
-      drawArrow(ctxCirc, 250, 74, 378, 112, '#38bdf8', 'Ức chế AC');
-      drawArrow(ctxCirc, 378, 166, 175, 232, '#f43f5e', 'Kéo dài hít vào');
-      drawArrow(ctxCirc, 157, 288, 360, 314, '#f97316', 'Tràn xung khi tăng tải');
+      link(netCtx, 252, 74, 395, 118, '#38bdf8', 'Ức chế AC');
+      link(netCtx, 395, 170, 175, 240, '#fb7185', 'Kéo dài hít vào');
+      link(netCtx, 152, 294, 385, 322, '#fb923c', 'Tràn xung');
 
-      // Cập nhật dao động ký
-      history.push({ ramp: isInhaling ? rampNorm : 0, vt: Math.max(0, vtNow) });
-      if (history.length > 260) history.shift();
+      trail.push({ ramp: rampVal, vt: Math.max(0, vtVal) });
+      if (trail.length > 260) trail.shift();
 
-      ctxScope.clearRect(0, 0, cScope.width, cScope.height);
-      const w = cScope.width - 60;
-      const h = cScope.height - 60;
-      const ox = 40;
-      const oy = 25;
+      waveCtx.clearRect(0, 0, 540, 420);
+      const ox = 42, oy = 24, w = 472, h = 360;
 
-      // Đường ngưỡng Hering-Breuer ~ 1.5 L (giả lập thang 2.4 L)
       const hbY = oy + h * (1 - 1.5 / 2.4);
-      ctxScope.save();
-      ctxScope.setLineDash([6, 6]);
-      ctxScope.strokeStyle = '#eab308';
-      ctxScope.beginPath();
-      ctxScope.moveTo(ox, hbY);
-      ctxScope.lineTo(ox + w, hbY);
-      ctxScope.stroke();
-      ctxScope.fillStyle = '#eab308';
-      ctxScope.font = '11px system-ui, sans-serif';
-      ctxScope.fillText('Hering-Breuer (~1.5 L)', ox + 8, hbY - 6);
-      ctxScope.restore();
+      waveCtx.save();
+      waveCtx.setLineDash([6, 6]);
+      waveCtx.strokeStyle = '#facc15';
+      waveCtx.beginPath();
+      waveCtx.moveTo(ox, hbY);
+      waveCtx.lineTo(ox + w, hbY);
+      waveCtx.stroke();
+      waveCtx.fillStyle = '#facc15';
+      waveCtx.font = '11px system-ui, sans-serif';
+      waveCtx.fillText('Hering-Breuer (~1.5 L)', ox + 8, hbY - 6);
+      waveCtx.restore();
 
-      // Trục
-      ctxScope.strokeStyle = '#334155';
-      ctxScope.beginPath();
-      ctxScope.moveTo(ox, oy);
-      ctxScope.lineTo(ox, oy + h);
-      ctxScope.lineTo(ox + w, oy + h);
-      ctxScope.stroke();
-
-      // Đường Ramp DRG + AC
-      ctxScope.strokeStyle = '#22c55e';
-      ctxScope.lineWidth = 2.2;
-      ctxScope.beginPath();
-      history.forEach((pt, idx) => {
-        const x = ox + (idx / 259) * w;
-        const y = oy + h - pt.ramp * (h * 0.75);
-        if (idx === 0) ctxScope.moveTo(x, y); else ctxScope.lineTo(x, y);
-      });
-      ctxScope.stroke();
-
-      // Đường thể tích VT
-      ctxScope.strokeStyle = '#38bdf8';
-      ctxScope.lineWidth = 2.4;
-      ctxScope.beginPath();
-      history.forEach((pt, idx) => {
-        const x = ox + (idx / 259) * w;
-        const y = oy + h - (pt.vt / 2.4) * h;
-        if (idx === 0) ctxScope.moveTo(x, y); else ctxScope.lineTo(x, y);
-      });
-      ctxScope.stroke();
-
-      requestAnimationFrame(render);
-    }
-
-    requestAnimationFrame(render);
-  </script>
-</body>
-</html>
+      waveCtx.strokeStyle = '#283856
